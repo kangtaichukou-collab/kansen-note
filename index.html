@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="観戦ノート">
+<meta name="apple-mobile-web-app-title" content="Football現地観戦記録">
 <meta name="theme-color" content="#14703f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>現地観戦ノート</title>
+<title>Football現地観戦記録</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -26,6 +26,7 @@
 --wbg:light-dark(#e3f2e8,#173523);--dbg:light-dark(#eceee9,#252b27);--lbg:light-dark(#fde6e4,#3a1d1b);--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
 .num{font-family:"Barlow Condensed","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -60,10 +61,19 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0;font-weight:900;lett
 .filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 6px}
 .filters input,.filters select,.f input,.f select,.f textarea,.key-in{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
 .count{font-size:13px;color:var(--mute);margin:6px 0 12px}
-.list{display:grid;gap:12px;padding-bottom:calc(60px + var(--sab))}
+.list{display:grid;gap:12px;padding-bottom:calc(60px + var(--sab));max-width:760px;margin:0 auto}
 .tk{display:grid;grid-template-columns:96px minmax(0,1fr);background:var(--card);border-radius:12px;box-shadow:0 1px 0 var(--line),0 4px 14px #0000000d;position:relative}
-.cv{grid-column:1/-1;aspect-ratio:16/9;max-height:300px;width:100%;overflow:hidden;border-radius:12px 12px 0 0;background:var(--dbg);cursor:zoom-in;border:0;padding:0;display:block}
+.cv{grid-column:1/-1;aspect-ratio:16/9;width:100%;overflow:hidden;position:relative;border-radius:12px 12px 0 0;background:var(--dbg);cursor:zoom-in;border:0;padding:0;display:block}
 .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.cv img.fr,.cbox img{position:absolute;max-width:none;object-fit:fill}
+#cropOv{z-index:35}
+.cbox{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#000;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.cbox:active{cursor:grabbing}
+.cbox img{pointer-events:none;-webkit-user-drag:none}
+.cbox::after{content:"";position:absolute;inset:0;pointer-events:none;border:2px solid #fff;border-radius:12px;background:linear-gradient(90deg,transparent calc(33.33% - .5px),#ffffff66 calc(33.33% - .5px) calc(33.33% + .5px),transparent 0,transparent calc(66.66% - .5px),#ffffff66 calc(66.66% - .5px) calc(66.66% + .5px),transparent 0),linear-gradient(transparent calc(33.33% - .5px),#ffffff66 calc(33.33% - .5px) calc(33.33% + .5px),transparent 0,transparent calc(66.66% - .5px),#ffffff66 calc(66.66% - .5px) calc(66.66% + .5px),transparent 0)}
+.zrow{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px;color:var(--mute)}
+.zrow input{flex:1;accent-color:var(--win);min-height:44px}
+.thumbs .crop{left:auto;right:-6px;top:auto;bottom:-6px;width:auto;padding:0 8px;border-radius:999px;font-size:11px;font-weight:700;background:#fff;color:#14201a;border:1px solid var(--line)}
 .stub{padding:14px 10px;text-align:center;border-right:2px dashed var(--line);display:flex;flex-direction:column;justify-content:flex-start;padding-top:22px;gap:2px;position:relative}
 .stub::before,.stub::after{content:"";position:absolute;right:-9px;width:16px;height:16px;border-radius:50%;background:var(--bg)}
 .stub::before{top:-8px}.stub::after{bottom:-8px}
@@ -72,6 +82,8 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0;font-weight:900;lett
 .body{padding:12px 16px;cursor:pointer}
 .meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--mute);align-items:center;padding-right:64px}
 .chip{display:inline-block;padding:1px 9px;border-radius:999px;background:var(--dbg);color:var(--ink);font-size:12px;font-weight:500}
+.lg{height:16px;width:auto;max-width:28px;vertical-align:-3px;margin-right:5px;object-fit:contain}
+.row .lab .lg{margin-right:4px}
 .chip.fr{background:#fff3c4;color:#6b5300}
 .match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;margin:8px 0 4px}
 .match .t{font-weight:700;font-size:16px;line-height:1.3}.match .t:last-child{text-align:right}
@@ -127,6 +139,44 @@ h4{margin:0 0 6px;font-size:13px;color:var(--mute)}
 .row .n{white-space:nowrap;color:var(--mute);font-size:13px;text-align:right}
 .key{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-bottom:8px}
 .key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.ssub{display:flex;flex-wrap:wrap;gap:6px;padding:16px 0 0}
+.ssub button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:700;font-size:14px;color:var(--mute)}
+.ssub button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kana{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.kana a{min-width:40px;min-height:36px;display:grid;place-items:center;padding:0 8px;border-radius:8px;background:var(--dbg);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+.krow{border-top:1px solid var(--line)}.krow summary{cursor:pointer;padding:12px 0;font-weight:700;min-height:44px}.krow summary .num{color:var(--mute);font-weight:500;margin-left:6px}
+.kl{font-weight:900;color:var(--win);padding:8px 0 2px;font-size:15px}
+.pl,.rl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.pp{width:2.4em;font-size:11px;color:var(--mute);text-align:center}
+.pn{display:flex;flex-direction:column;min-width:0}.pn b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pn small{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center}
+.rl .pn b{white-space:normal;line-height:1.3}
+.rl .pn small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps{font-size:13px;color:var(--mute);white-space:nowrap}
+.pa,.rb{display:flex;gap:4px}
+.mini{min-width:36px;min-height:36px;border:1px solid var(--line);background:var(--card);border-radius:8px;font-size:13px;font-weight:700;padding:0 8px;white-space:nowrap}
+.mini:disabled{opacity:.3}.mini.del{color:var(--red)}
+.rk{background:#fff3c4;color:#6b5300;border-radius:4px;padding:0 5px;font-weight:700;font-size:11px}
+.lnk{border:0;background:none;color:var(--win);text-decoration:underline;padding:0;font-size:12px}
+.yin{display:inline-flex;gap:4px;align-items:center}.yin .key-in{min-height:36px;width:11em;font-size:16px;padding:4px 8px}.yin .ghost{min-height:36px}
+.rtool{position:relative;margin-bottom:8px}
+.cpick{position:relative;display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+.cpick .sug{color:var(--ink);font-weight:400}
+.sug .gh{position:sticky;top:-4px;background:var(--card);font-size:12px;font-weight:700;color:var(--mute);padding:8px 8px 4px;border-bottom:1px solid var(--line)}
+.sug .cp{grid-template-columns:24px minmax(0,1fr);min-height:44px;font-size:15px}
+.sug .cp .lg{height:20px;max-width:24px;margin:0}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:6;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0003;max-height:min(55vh,420px);overflow-y:auto;padding:4px}
+.sug button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:8px 6px;min-height:48px;border-radius:8px}
+.sug button:hover,.sug button:focus-visible{background:var(--dbg)}
+.sug .plus{font-weight:900;color:var(--win);font-size:18px;padding:0 6px}
+.sug .note{padding:10px 8px;margin:0}
+.rl{list-style:none;margin:0;padding:0}
+.rl li{grid-template-columns:auto auto minmax(0,1fr) auto;background:var(--card)}
+.rl li.drag{box-shadow:0 6px 18px #0003;border-radius:8px;position:relative;z-index:2;opacity:.95}
+.hd{border:0;background:none;font-size:20px;color:var(--mute);width:32px;min-height:40px;cursor:grab;touch-action:none}
+.rn{width:2.6em;min-height:36px;border:0;border-radius:8px;background:var(--dbg);font-size:18px;font-weight:700;text-align:center;padding:0}
+.rl li:nth-child(1) .rn{background:#f5c518;color:#14201a}.rl li:nth-child(2) .rn{background:#d7dbe0;color:#14201a}.rl li:nth-child(3) .rn{background:#e3b48a;color:#14201a}
+input.rn{border:2px solid var(--win);background:var(--card);font-size:16px}
+@media(max-width:520px){.pl{grid-template-columns:auto minmax(0,1fr) auto}.pl .pa{grid-column:2/-1;justify-content:flex-end}.rb .mini{min-width:32px;padding:0 6px}}
 .ov{position:fixed;inset:0;background:#0009;z-index:20;display:none;align-items:flex-start;justify-content:center;padding:calc(4vh + var(--sat)) 12px calc(4vh + var(--sab));overflow:auto}
 .ov.on{display:flex}
 .dlg{background:var(--card);border-radius:16px;width:min(680px,100%);padding:20px;box-shadow:0 20px 60px #0006}
@@ -193,7 +243,7 @@ details.more .f{margin-top:10px}
 <header class="pitch">
   <div class="wrap top">
     <div class="head">
-      <div><h1>現地観戦ノート</h1><p class="sub" id="since">スタジアムで観た試合の記録</p></div>
+      <div><h1>Football現地観戦記録</h1><p class="sub" id="since">スタジアムで観た試合の記録</p></div>
       <div class="seg" role="group" aria-label="集計対象">
         <button id="sAll" aria-pressed="true">全試合</button>
         <button id="sOff" aria-pressed="false">公式戦のみ</button>
@@ -221,7 +271,11 @@ details.more .f{margin-top:10px}
     <div class="list" id="list"><div class="empty">読み込み中…</div></div>
   </section>
   <section id="vStat" hidden>
+    <div class="ssub" id="ssub" role="group" aria-label="集計の表示">
+      <button type="button" data-s="sum" aria-pressed="true">集計</button><button type="button" data-s="list" aria-pressed="false">選手一覧</button><button type="button" data-s="fav" aria-pressed="false">お気に入り100</button><button type="button" data-s="pos" aria-pressed="false">ポジション別10</button>
+    </div>
     <div class="grid2" id="stats"></div>
+    <div id="pview" hidden style="padding:20px 0 60px"></div>
   </section>
   <p class="note" id="store"></p>
 </main>
@@ -242,7 +296,7 @@ details.more .f{margin-top:10px}
     <div class="f">
       <label>日付<input type="date" id="iDate" required></label>
       <label>キックオフ<input type="time" id="iKo"></label>
-      <label>大会<input id="iComp" list="compList" placeholder="J1League など" required></label>
+      <div class="cpick"><label for="iComp">大会</label><input id="iComp" autocomplete="off" placeholder="タップして選ぶ・入力も可" required><div class="sug" id="compSug" hidden></div></div>
       <label>節・ラウンド<input id="iRound" placeholder="第10節"></label>
       <label class="full">スタジアム<input id="iVenue" list="venueList" placeholder="エディオンピースウィング広島" required></label>
       <div class="full scorein">
@@ -286,6 +340,15 @@ details.more .f{margin-top:10px}
     <div class="dfoot"><button type="button" class="ghost" id="bCancel">キャンセル</button><button class="add" type="submit" id="bSave">保存</button></div>
   </form>
 </div>
+<div class="ov" id="cropOv" role="dialog" aria-modal="true" aria-labelledby="cT">
+  <div class="dlg">
+    <h2 id="cT">表紙の画角を調整</h2>
+    <p class="note" style="padding-top:0">写真をドラッグして位置を、スライダーか2本指で拡大を調整します。枠の中が、観戦記録の一覧に表示される範囲です。</p>
+    <div class="cbox" id="cBox"><img id="cImg" alt="表紙の写真"></div>
+    <div class="zrow"><span>縮小</span><input type="range" id="cZoom" min="1" max="4" step="0.01" value="1" aria-label="拡大率"><span>拡大</span></div>
+    <div class="dfoot"><button type="button" class="ghost" id="cReset" style="margin-right:auto">リセット</button><button type="button" class="ghost" id="cCancel">キャンセル</button><button type="button" class="add" id="cOk">決定</button></div>
+  </div>
+</div>
 <div class="lb" id="lb"><img id="lbImg" alt="試合の写真"><button type="button" id="lbX" aria-label="閉じる">×</button></div>
 <datalist id="teamList"></datalist><datalist id="venueList"></datalist><datalist id="compList"></datalist>
 <div class="toast" id="toast" role="status"></div>
@@ -293,13 +356,35 @@ details.more .f{margin-top:10px}
 <script>
 {
 const MODE='local';
-const SEED=[{"no": 1, "date": "2017-03-19", "venue": "パナソニックスタジアム吹田", "home": "ガンバ大阪", "away": "浦和レッズ", "hs": 1, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m001", "seedVer": 1}, {"no": 2, "date": "2018-09-29", "venue": "パナソニックスタジアム吹田", "home": "ガンバ大阪", "away": "サンフレッチェ広島", "hs": 1, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m002", "seedVer": 1}, {"no": 3, "date": "2023-05-07", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "アビスパ福岡", "hs": 3, "result": "W", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m003", "seedVer": 1}, {"no": 4, "date": "2023-07-08", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "鹿島アントラーズ", "hs": 1, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m004", "seedVer": 1}, {"no": 5, "date": "2023-07-16", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "横浜FC", "hs": 1, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m005", "seedVer": 1}, {"no": 6, "date": "2023-08-19", "venue": "パナソニックスタジアム吹田", "home": "ガンバ大阪", "away": "湘南ベルマーレ", "hs": 2, "result": "W", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m006", "seedVer": 1}, {"no": 7, "date": "2023-09-30", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "名古屋グランパス", "hs": 3, "result": "W", "comp": "J1League", "official": true, "memo": "逆転", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m007", "seedVer": 1}, {"no": 8, "date": "2023-10-21", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "セレッソ大阪", "hs": 0, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 0, "id": "m008", "seedVer": 1}, {"no": 9, "date": "2024-02-10", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "ガンバ大阪", "hs": 1, "result": "L", "comp": "プレシーズンマッチ（親善試合）", "official": false, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 2, "id": "m009", "seedVer": 1}, {"no": 10, "date": "2024-03-16", "venue": "ノエビアスタジアム神戸", "home": "ヴィッセル神戸", "away": "サンフレッチェ広島", "hs": 0, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 0, "id": "m010", "seedVer": 1}, {"no": 11, "date": "2024-04-28", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "川崎フロンターレ", "hs": 2, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 2, "id": "m011", "seedVer": 1}, {"no": 12, "date": "2024-08-01", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "シュットガルト", "hs": 2, "result": "L", "comp": "プレシーズンマッチ（親善試合）", "official": false, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 5, "id": "m012", "seedVer": 1}, {"no": 13, "date": "2024-10-23", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "シドニーFC", "hs": 2, "result": "W", "comp": "Asia Champions League2", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m013", "seedVer": 1}, {"no": 14, "date": "2024-12-01", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "コンサドーレ札幌", "hs": 5, "result": "W", "comp": "J1League", "official": true, "memo": "最終節、青山選手引退セレモニー", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m014", "seedVer": 1}, {"no": 15, "date": "2025-02-22", "venue": "Villa park", "home": "Aston villa F.C.", "away": "Chelsea F.C.", "hs": 2, "result": "W", "comp": "Premia League", "official": true, "memo": "逆転", "homeScorers": "マルコ・アセンシオ(57分)\nマルコ・アセンシオ(89分)", "awayScorers": "エンソ・フェルナンデス(9分)", "homeLineup": "先発\nGK 23 エミリアーノ・マルティネス\nDF 22 イアン・マートセン\nDF 5 タイロン・ミングス\n( 59分→ 26 ラマレ・ボハルデ )\nDF 4 エズリ・コンサ\nDF 2 マティ・キャッシュ\n( 70分→ 16 アンドレス・ガルシア )\nMF 8 ユーリ・ティーレマンス\nMF 7 ジョン・マッギン\nMF 41 ジェイコブ・ラムジー\n( 46分→ 9 マーカス・ラッシュフォード )\nMF 21 マルコ・アセンシオ\nMF 27 モーガン・ロジャーズ\n( 78分→ 17 ドニエル・マレン )\nFW 11 オリー・ワトキンス\n( 77分→ 31 レオン・ベイリー )\n控え\n12 リュカ・ディーニュ\n56 J. Jimoh-Aloba\n25 ロビン・オルセン\n48 オリビエ・ジフ\n監督\nウナイ・エメリ", "awayLineup": "先発\nGK 12 フィリップ・ヨルゲンセン\nDF 3 マルク・ククレジャ\nDF 6 レビ・コルウィル\nDF 23 トレボ・チャロバー\n( 8分→ 4 トシン・アダラバイヨ )\nDF 27 マロ・グスト\nMF 25 モイセス・カイセド\nMF 24 リース・ジェームズ\nMF 18 クリストファー・エンクンク\n( 76分→ 19 ジェイドン・サンチョ )\nMF 8 エンソ・フェルナンデス\nMF 20 コール・パーマー\nFW 7 ペドロ・ネト\n控え\n34 ジョシュ・アチャンポン\n39 マティス・アムグ\n22 キアナン・デューズバリー・ホール\n32 タイリーク・ジョージ\n1 ロベルト・サンチェス\n76 シュマイラ・ムヘウカ\n62 イシ・サミュエルズ・スミス\n監督\nエンツォ・マレスカ", "as": 1, "id": "m015", "seedVer": 1}, {"no": 16, "date": "2025-02-26", "venue": "Anfield", "home": "Liverpool F.C.", "away": "Newcastle United F.C.", "hs": 2, "result": "W", "comp": "Premia League", "official": true, "memo": "", "homeScorers": "ドミニク・ショボスライ(11分)\nアレクシス・マック・アリスター(63分)", "awayScorers": "", "homeLineup": "先発\nGK 1 アリソン・ベッカー\nDF 4 フィルヒル・ファン・ダイク\nDF 5 イブラヒマ・コナテ\nDF 21 コスタス・ツィミカス\nDF 66 トレント・アレクサンダー・アーノルド\n(77分→DF 78 ジャレル・クアンサー)\nMF 7 ルイス・ディアス\n(87分→FW 9 ダルウィン・ヌニェス)\nMF 8 ドミニク・ショボスライ\nMF 10 アレクシス・マック・アリスター\n(87分→MF 17 カーティス・ジョーンズ)\nMF 11 モハメド・サラー\nMF 38 ライアン・フラーフェンベルフ\n(77分→MF 3 遠藤航)\nFW 20 ディオゴ・ジョタ\n(62分→FW 18 コーディ・ガクポ)\n控え\nGK 62 クィービーン・ケレハー\nDF 26 アンドリュー・ロバートソン\nMF 19 ハービー・エリオット\nFW 14 フェデリコ・キエーザ\n監督\nヨン ハイティンハ\nベンチ外（出場停止）\nアルネ・スロット", "awayLineup": "先発\nGK 22 ニック・ポープ\nDF 5 ファビアン・シェア\nDF 20 ルイス・ホール\nDF 21 ティノ・リブラメント\n(69分→DF 2 キーラン・トリッピアー)\nDF 33 ダン・バーン\nMF 8 サンドロ・トナーリ\n(69分→MF 67 ルイス マイリー)\nMF 10 アンソニー・ゴードン\nMF 23 ジェイコブ・マーフィー\nMF 28 ジョー・ウィロック\n(68分→MF 11 ハービー・バーンズ)\nMF 39 ブルーノ・ギマランイス\n(88分→MF 36 ショーン・ロングスタッフ)\nFW 9 カラム・ウィルソン\n(69分→FW 18 ウィリアム・オスラ)\n控え\nGK 1 マルティン・ドゥーブラフカ\nGK 26 ジョン・ルディ\nDF 13 マット・ターゲット\nDF 17 エミル・クラフト\n監督\nエディ・ハウ\nベンチ外\n7ジョエリントン", "as": 0, "id": "m016", "seedVer": 1}, {"no": 17, "date": "2025-03-02", "venue": "エスタディ・オリンピック・リュイス・コンパニス", "home": "FC Barcelona", "away": "Real Sociedad", "hs": 4, "result": "W", "comp": "La liga", "official": true, "memo": "開始早々レッドカード", "homeScorers": "ジェラール・マルティン(25分)\nマルク・カサド(29分)\nロナルド・アラウホ(56分)\nロベルト・レバンドフスキ(60分)", "awayScorers": "", "homeLineup": "先発\nGK 25 ボイチェフ・シュチェスニー\nDF 2 パウ・クバルシ\n(59分→DF 24 エリック・ガルシア)\nDF 4 ロナルド・アラウホ\n(76分→DF 32 エクトル・フォルト)\nDF 23 ジュール・クンデ\nDF 35 ジェラール・マルティン\nMF 8 ペドリ\n(59分→MF 21 フレンキー・デ・ヨング)\nMF 11 ラフィーニャ\n(59分→FW 7 フェラン・トーレス)\nMF 17 マルク・カサド\nMF 19 ラミネ・ヤマル\nMF 20 ダニ・オルモ\n(71分→MF 16 フェルミン・ロペス)\nFW 9 ロベルト・レバンドフスキ\n控え\nGK 13 イニャキ・ペーニャ\nGK 31 D. Kochen\nDF 3 アレックス・バルデ\nDF 5 イニゴ・マルティネス\nMF 6 ガビ\nMF 14 パブロ・トーレ\nFW 18 パウ・ビクトル\n監督\nハンジ・フリック", "awayLineup": "先発\nGK 1 アレックス・レミロ\nDF 5 イゴール・スベルディア\nDF 6 アリツ・エルストンド\nDF 12 ハビ・ロペス\nDF 19 ジョン・アランブル\n(64分→DF 18 アマリ・トラオレ)\nMF 4 マルティン・スビメンディ\n(46分→MF 22 ベニャト・トゥリエンテス)\nMF 7 アンデル・バレネチェア\n(46分→FW 40 アルカイツ・マリエスクレーナ)\nMF 16 ジョン・アンデル・オラサガスティ\n(20分→DF 31 ジョン・マルティン)\nMF 17 セルヒオ・ゴメス\nMF 28 パブロ・マリン\nFW 9 オーリ・オスカールソン\n(77分→DF 3 アイエン・ムニョス)\n控え\nGK 13 ウナイ・マレーロ\nGK 35 Egoitz Arana\nDF 37 ルケン・ベイティア\nMF 23 ブライス・メンデス\nFW 10 ミケル・オヤルサバル\nFW 41 Alex Marchal\n監督\nイマノル・アルグアシル\nベンチ外（出場停止）\nFW 14 久保建英", "as": 0, "id": "m017", "seedVer": 1}, {"no": 18, "date": "2025-03-04", "venue": "エスタディオ・サンティアゴ・ベルナベウ", "home": "Real Madrid", "away": "Atletico Madrid", "hs": 2, "result": "W", "comp": "UEFA Champions League Lound 16 First Leg", "official": true, "memo": "マドリードダービー", "homeScorers": "ロドリゴ・ゴエス(4分)\nブラヒム・ディアス(55分)", "awayScorers": "フリアン・アルバレス(32分)", "homeLineup": "先発\nGK 1 ティボー・クルトワ\nDF 8 フェデリコ・バルベルデ\n(82分→DF 17 ルーカス・バスケス)\nDF 22 アントニオ・リュディガー\nDF 23 フェルラン・メンディ\nDF 35 ラウール・アセンシオ\nMF 6 エドゥアルド・カマビンガ\n(62分→MF 10 ルカ・モドリッチ)\nMF 11 ロドリゴ・ゴエス\nMF 14 オーレリアン・チュアメニ\nMF 21 ブラヒム・ディアス\n(89分→FW 16 エンドリッキ)\nFW 7 ビニシウス・ジュニオール\nFW 9 キリアン・ムバッペ\n控え\nGK 13 アンドリー・ルニン\nGK 26 フラン・ゴンザレス\nDF 4 ダビド・アラバ\nDF 20 フラン・ガルシア\nMF 15 アルダ・ギュレル\n監督\nカルロ・アンチェロッティ\nベンチ外（出場停止）\nMF 5 ジュード・ベリンガム", "awayLineup": "先発\nGK 13 ヤン・オブラク\nDF 2 ホセ・マリア・ヒメネス\nDF 14 マルコス・ジョレンテ\nDF 15 クレマン・ラングレ\nDF 21 ハビ・ガラン\nMF 5 ロドリゴ・デ・パウル\n(75分→FW 10 アンヘル・コレア)\nMF 8 パブロ・バリオス\n(75分→FW 9 アレクサンデル・セルロート)\nMF 12 サムエウ・リーノ\n(64分→MF 4 コナー・ギャラガー)\nMF 22 ジュリアーノ・シメオネ\n(64分→DF 16 ナウエル・モリーナ)\nFW 7 アントワーヌ・グリーズマン\n(71分→DF 24 ロビン・ル・ノルマン)\nFW 19 フリアン・アルバレス\n控え\nGK 1 フアン・ムッソ\nGK 31 アントニオ・ゴミス\nDF 20 アクセル・ビツェル\nDF 23 ヘイニウド・マンダーバ\nMF 11 トマ・ルマル\nMF 17 ロドリゴ・リケルメ\n監督\nディエゴ・シメオネ", "as": 1, "id": "m018", "seedVer": 1}, {"no": 19, "date": "2025-03-20", "venue": "埼玉スタジアム2002", "home": "日本代表", "away": "バーレーン代表", "hs": 2, "result": "W", "comp": "北中米W杯アジア最終予選", "official": true, "memo": "最速でW杯出場決定！", "homeScorers": "鎌田大地(66分)\n久保建英(87分)", "awayScorers": "", "homeLineup": "先発\nGK 1 鈴木彩艶\nDF 21 伊藤洋輝\nDF 4 板倉滉\nDF 22 瀬古歩夢\nMF 6 遠藤航\nMF 8 南野拓実\n(63分→MF 15 鎌田大地)\nMF 5 守田英正\n(46分→MF 17 田中碧)\nMF 20 久保建英\nMF 7 三笘薫\n(76分→MF 13 中村敬斗)\nMF 10 堂安律\n(63分→MF 14 伊東純也)\nFW 9 上田綺世\n(86分→FW 18 町野修斗)\n控え\nGK 12 大迫敬介\nGK 23 谷晃生\nDF 2 菅原由勢\nDF 3 高井幸大\nDF 16 中山雄太\nMF 19 旗手怜央\nFW 11 前田大然\n監督\n森保一", "awayLineup": "", "as": 0, "id": "m019", "seedVer": 1}, {"id": "m020", "no": 20, "seedVer": 2, "date": "2026-05-06", "ko": "15:00", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "ヴィッセル神戸", "hs": 1, "as": 1, "hpk": 4, "apk": 5, "result": "D", "comp": "J1百年構想リーグ", "round": "地域リーグラウンド WEST 第15節", "official": true, "memo": "PK戦4-5で敗戦", "homeScorers": "加藤陸次樹", "awayScorers": "小松蓮", "homeLineup": "先発\nGK 1 大迫敬介\nDF 3 山崎大地 🟨\nDF 19 佐々木翔\nDF 33 塩谷司\nMF 6 川辺駿\nMF 15 中野就斗\nMF 24 東俊希\nMF 35 中島洋太朗 81'▼\nFW 11 加藤陸次樹 ⚽ 71'▼\nFW 17 木下康介\nFW 39 中村草太 🟨 81'▼\n控え\nGK 99 大内一生\nDF 16 志知孝明 81'▲\nMF 18 菅大輝\nMF 25 茶島雄介\nMF 40 小原基樹\nMF 45 小林志紋\nFW 9 ジャーメイン良 71'▲\nFW 10 鈴木章斗 81'▲\nFW 41 前田直輝\n監督\nバルトシュ ガウル\n出場停止\nDF 5 新井直人", "awayLineup": "先発\nGK 71 権田修一\nDF 3 マテウス トゥーレル 🟨\nDF 4 山川哲史 90'▼\nDF 24 酒井高徳\nDF 41 永戸勝也 66'▼\nMF 7 井手口陽介 🟨\nMF 25 鍬先祐弥 71'▼\nFW 10 大迫勇也\nFW 11 武藤嘉紀\nFW 13 佐々木大樹 46'▼\nFW 19 満田誠 46'▼\n控え\nGK 1 前川黛也\nDF 15 ジエゴ 66'▲\nDF 16 カエターノ 90'▲\nDF 23 広瀬陸斗 46'▲\nDF 80 ンドカ ボニフェイス\nMF 5 郷家友太\nMF 28 濱崎健斗\nMF 44 日高光揮 71'▲\nFW 29 小松蓮 ⚽ 46'▲\n監督\nミヒャエル スキッベ", "homeForm": "3-4-2-1", "awayForm": "3-4-2-1", "homeShape": "1 / 33 3 19 / 15 6 24 16 / 9 10 / 17", "awayShape": "71 / 16 3 24 / 15 44 7 23 / 29 11 / 10", "shapeNote": "後半45分時点の配置", "photos": []}, {"id": "m021", "no": 21, "seedVer": 2, "date": "2026-09-02", "ko": "19:00", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "名古屋グランパス", "hs": 3, "as": 0, "hpk": null, "apk": null, "result": "W", "comp": "J1League", "round": "第5節", "official": true, "memo": "", "homeScorers": "加藤陸次樹\n鈴木章斗\nセバスティアン アレー", "awayScorers": "", "homeLineup": "先発\nGK 99 大内一生\n15 中野就斗\n4 荒木隼人\n19 佐々木翔\n5 新井直人\n6 川辺駿\n14 松本泰志\n7 東俊希\n11 加藤陸次樹 ⚽\n8 川村拓夢\n10 鈴木章斗 ⚽\n控え\nGK 1 大迫敬介\n16 志知孝明\n37 キム ジュソン\n18 菅大輝\n32 越道草太\n35 中島洋太朗\n46 野口蓮斗\n22 セバスティアン アレー ⚽\n23 鮎川峻", "awayLineup": "", "homeForm": "", "awayForm": "", "homeShape": "", "awayShape": "", "shapeNote": "", "photos": []}, {"id": "m022", "no": 22, "seedVer": 2, "date": "2026-10-17", "ko": "14:00", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "京都サンガF.C.", "hs": 3, "as": 0, "hpk": null, "apk": null, "result": "W", "comp": "J1League", "round": "第10節", "official": true, "memo": "", "homeScorers": "菅大輝\n鈴木章斗\n加藤陸次樹", "awayScorers": "", "homeLineup": "先発\nGK 1 大迫敬介\n15 中野就斗\n4 荒木隼人\n7 東俊希\n5 新井直人\n6 川辺駿\n35 中島洋太朗\n18 菅大輝 ⚽\n23 鮎川峻\n10 鈴木章斗 ⚽\n22 セバスティアン アレー\n控え\nGK 99 大内一生\n37 キム ジュソン\n8 川村拓夢\n14 松本泰志\n32 越道草太\n45 小林志紋\n9 クシニ イェンギ\n11 加藤陸次樹 ⚽\n29 浅野拓磨", "awayLineup": "", "homeForm": "", "awayForm": "", "homeShape": "", "awayShape": "", "shapeNote": "", "photos": []}];
+const SEED=[{"no": 1, "date": "2017-03-19", "venue": "パナソニックスタジアム吹田", "home": "ガンバ大阪", "away": "浦和レッズ", "hs": 1, "result": "D", "comp": "J1リーグ", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m001", "seedVer": 1}, {"no": 2, "date": "2018-09-29", "venue": "パナソニックスタジアム吹田", "home": "ガンバ大阪", "away": "サンフレッチェ広島", "hs": 1, "result": "D", "comp": "J1リーグ", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m002", "seedVer": 1}, {"no": 3, "date": "2023-05-07", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "アビスパ福岡", "hs": 3, "result": "W", "comp": "J1リーグ", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m003", "seedVer": 1}, {"no": 4, "date": "2023-07-08", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "鹿島アントラーズ", "hs": 1, "result": "D", "comp": "J1リーグ", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m004", "seedVer": 1}, {"no": 5, "date": "2023-07-16", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "横浜FC", "hs": 1, "result": "D", "comp": "J1リーグ", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m005", "seedVer": 1}, {"no": 6, "date": "2023-08-19", "venue": "パナソニックスタジアム吹田", "home": "ガンバ大阪", "away": "湘南ベルマーレ", "hs": 2, "result": "W", "comp": "J1リーグ", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m006", "seedVer": 1}, {"no": 7, "date": "2023-09-30", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "名古屋グランパス", "hs": 3, "result": "W", "comp": "J1リーグ", "official": true, "memo": "逆転", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m007", "seedVer": 1}, {"no": 8, "date": "2023-10-21", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "セレッソ大阪", "hs": 0, "result": "D", "comp": "J1リーグ", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 0, "id": "m008", "seedVer": 1}, {"no": 9, "date": "2024-02-10", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "ガンバ大阪", "hs": 1, "result": "L", "comp": "プレシーズンマッチ（親善試合）", "official": false, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 2, "id": "m009", "seedVer": 1}, {"no": 10, "date": "2024-03-16", "venue": "ノエビアスタジアム神戸", "home": "ヴィッセル神戸", "away": "サンフレッチェ広島", "hs": 0, "result": "D", "comp": "J1リーグ", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 0, "id": "m010", "seedVer": 1}, {"no": 11, "date": "2024-04-28", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "川崎フロンターレ", "hs": 2, "result": "D", "comp": "J1リーグ", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 2, "id": "m011", "seedVer": 1}, {"no": 12, "date": "2024-08-01", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "シュットガルト", "hs": 2, "result": "L", "comp": "プレシーズンマッチ（親善試合）", "official": false, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 5, "id": "m012", "seedVer": 1}, {"no": 13, "date": "2024-10-23", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "シドニーFC", "hs": 2, "result": "W", "comp": "AFC Champions League2", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m013", "seedVer": 1}, {"no": 14, "date": "2024-12-01", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "コンサドーレ札幌", "hs": 5, "result": "W", "comp": "J1リーグ", "official": true, "memo": "最終節、青山選手引退セレモニー", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m014", "seedVer": 1}, {"no": 15, "date": "2025-02-22", "venue": "Villa park", "home": "Aston villa F.C.", "away": "Chelsea F.C.", "hs": 2, "result": "W", "comp": "Premier League", "official": true, "memo": "逆転", "homeScorers": "マルコ・アセンシオ(57分)\nマルコ・アセンシオ(89分)", "awayScorers": "エンソ・フェルナンデス(9分)", "homeLineup": "先発\nGK 23 エミリアーノ・マルティネス\nDF 22 イアン・マートセン\nDF 5 タイロン・ミングス\n( 59分→ 26 ラマレ・ボハルデ )\nDF 4 エズリ・コンサ\nDF 2 マティ・キャッシュ\n( 70分→ 16 アンドレス・ガルシア )\nMF 8 ユーリ・ティーレマンス\nMF 7 ジョン・マッギン\nMF 41 ジェイコブ・ラムジー\n( 46分→ 9 マーカス・ラッシュフォード )\nMF 21 マルコ・アセンシオ\nMF 27 モーガン・ロジャーズ\n( 78分→ 17 ドニエル・マレン )\nFW 11 オリー・ワトキンス\n( 77分→ 31 レオン・ベイリー )\n控え\n12 リュカ・ディーニュ\n56 J. Jimoh-Aloba\n25 ロビン・オルセン\n48 オリビエ・ジフ\n監督\nウナイ・エメリ", "awayLineup": "先発\nGK 12 フィリップ・ヨルゲンセン\nDF 3 マルク・ククレジャ\nDF 6 レビ・コルウィル\nDF 23 トレボ・チャロバー\n( 8分→ 4 トシン・アダラバイヨ )\nDF 27 マロ・グスト\nMF 25 モイセス・カイセド\nMF 24 リース・ジェームズ\nMF 18 クリストファー・エンクンク\n( 76分→ 19 ジェイドン・サンチョ )\nMF 8 エンソ・フェルナンデス\nMF 20 コール・パーマー\nFW 7 ペドロ・ネト\n控え\n34 ジョシュ・アチャンポン\n39 マティス・アムグ\n22 キアナン・デューズバリー・ホール\n32 タイリーク・ジョージ\n1 ロベルト・サンチェス\n76 シュマイラ・ムヘウカ\n62 イシ・サミュエルズ・スミス\n監督\nエンツォ・マレスカ", "as": 1, "id": "m015", "seedVer": 1}, {"no": 16, "date": "2025-02-26", "venue": "Anfield", "home": "Liverpool F.C.", "away": "Newcastle United F.C.", "hs": 2, "result": "W", "comp": "Premier League", "official": true, "memo": "", "homeScorers": "ドミニク・ショボスライ(11分)\nアレクシス・マック・アリスター(63分)", "awayScorers": "", "homeLineup": "先発\nGK 1 アリソン・ベッカー\nDF 4 フィルヒル・ファン・ダイク\nDF 5 イブラヒマ・コナテ\nDF 21 コスタス・ツィミカス\nDF 66 トレント・アレクサンダー・アーノルド\n(77分→DF 78 ジャレル・クアンサー)\nMF 7 ルイス・ディアス\n(87分→FW 9 ダルウィン・ヌニェス)\nMF 8 ドミニク・ショボスライ\nMF 10 アレクシス・マック・アリスター\n(87分→MF 17 カーティス・ジョーンズ)\nMF 11 モハメド・サラー\nMF 38 ライアン・フラーフェンベルフ\n(77分→MF 3 遠藤航)\nFW 20 ディオゴ・ジョタ\n(62分→FW 18 コーディ・ガクポ)\n控え\nGK 62 クィービーン・ケレハー\nDF 26 アンドリュー・ロバートソン\nMF 19 ハービー・エリオット\nFW 14 フェデリコ・キエーザ\n監督\nヨン ハイティンハ\nベンチ外（出場停止）\nアルネ・スロット", "awayLineup": "先発\nGK 22 ニック・ポープ\nDF 5 ファビアン・シェア\nDF 20 ルイス・ホール\nDF 21 ティノ・リブラメント\n(69分→DF 2 キーラン・トリッピアー)\nDF 33 ダン・バーン\nMF 8 サンドロ・トナーリ\n(69分→MF 67 ルイス マイリー)\nMF 10 アンソニー・ゴードン\nMF 23 ジェイコブ・マーフィー\nMF 28 ジョー・ウィロック\n(68分→MF 11 ハービー・バーンズ)\nMF 39 ブルーノ・ギマランイス\n(88分→MF 36 ショーン・ロングスタッフ)\nFW 9 カラム・ウィルソン\n(69分→FW 18 ウィリアム・オスラ)\n控え\nGK 1 マルティン・ドゥーブラフカ\nGK 26 ジョン・ルディ\nDF 13 マット・ターゲット\nDF 17 エミル・クラフト\n監督\nエディ・ハウ\nベンチ外\n7ジョエリントン", "as": 0, "id": "m016", "seedVer": 1}, {"no": 17, "date": "2025-03-02", "venue": "エスタディ・オリンピック・リュイス・コンパニス", "home": "FC Barcelona", "away": "Real Sociedad", "hs": 4, "result": "W", "comp": "LALIGA", "official": true, "memo": "開始早々レッドカード", "homeScorers": "ジェラール・マルティン(25分)\nマルク・カサド(29分)\nロナルド・アラウホ(56分)\nロベルト・レバンドフスキ(60分)", "awayScorers": "", "homeLineup": "先発\nGK 25 ボイチェフ・シュチェスニー\nDF 2 パウ・クバルシ\n(59分→DF 24 エリック・ガルシア)\nDF 4 ロナルド・アラウホ\n(76分→DF 32 エクトル・フォルト)\nDF 23 ジュール・クンデ\nDF 35 ジェラール・マルティン\nMF 8 ペドリ\n(59分→MF 21 フレンキー・デ・ヨング)\nMF 11 ラフィーニャ\n(59分→FW 7 フェラン・トーレス)\nMF 17 マルク・カサド\nMF 19 ラミネ・ヤマル\nMF 20 ダニ・オルモ\n(71分→MF 16 フェルミン・ロペス)\nFW 9 ロベルト・レバンドフスキ\n控え\nGK 13 イニャキ・ペーニャ\nGK 31 D. Kochen\nDF 3 アレックス・バルデ\nDF 5 イニゴ・マルティネス\nMF 6 ガビ\nMF 14 パブロ・トーレ\nFW 18 パウ・ビクトル\n監督\nハンジ・フリック", "awayLineup": "先発\nGK 1 アレックス・レミロ\nDF 5 イゴール・スベルディア\nDF 6 アリツ・エルストンド\nDF 12 ハビ・ロペス\nDF 19 ジョン・アランブル\n(64分→DF 18 アマリ・トラオレ)\nMF 4 マルティン・スビメンディ\n(46分→MF 22 ベニャト・トゥリエンテス)\nMF 7 アンデル・バレネチェア\n(46分→FW 40 アルカイツ・マリエスクレーナ)\nMF 16 ジョン・アンデル・オラサガスティ\n(20分→DF 31 ジョン・マルティン)\nMF 17 セルヒオ・ゴメス\nMF 28 パブロ・マリン\nFW 9 オーリ・オスカールソン\n(77分→DF 3 アイエン・ムニョス)\n控え\nGK 13 ウナイ・マレーロ\nGK 35 Egoitz Arana\nDF 37 ルケン・ベイティア\nMF 23 ブライス・メンデス\nFW 10 ミケル・オヤルサバル\nFW 41 Alex Marchal\n監督\nイマノル・アルグアシル\nベンチ外（出場停止）\nFW 14 久保建英", "as": 0, "id": "m017", "seedVer": 1}, {"no": 18, "date": "2025-03-04", "venue": "エスタディオ・サンティアゴ・ベルナベウ", "home": "Real Madrid", "away": "Atletico Madrid", "hs": 2, "result": "W", "comp": "UEFA Champions League", "official": true, "memo": "マドリードダービー", "homeScorers": "ロドリゴ・ゴエス(4分)\nブラヒム・ディアス(55分)", "awayScorers": "フリアン・アルバレス(32分)", "homeLineup": "先発\nGK 1 ティボー・クルトワ\nDF 8 フェデリコ・バルベルデ\n(82分→DF 17 ルーカス・バスケス)\nDF 22 アントニオ・リュディガー\nDF 23 フェルラン・メンディ\nDF 35 ラウール・アセンシオ\nMF 6 エドゥアルド・カマビンガ\n(62分→MF 10 ルカ・モドリッチ)\nMF 11 ロドリゴ・ゴエス\nMF 14 オーレリアン・チュアメニ\nMF 21 ブラヒム・ディアス\n(89分→FW 16 エンドリッキ)\nFW 7 ビニシウス・ジュニオール\nFW 9 キリアン・ムバッペ\n控え\nGK 13 アンドリー・ルニン\nGK 26 フラン・ゴンザレス\nDF 4 ダビド・アラバ\nDF 20 フラン・ガルシア\nMF 15 アルダ・ギュレル\n監督\nカルロ・アンチェロッティ\nベンチ外（出場停止）\nMF 5 ジュード・ベリンガム", "awayLineup": "先発\nGK 13 ヤン・オブラク\nDF 2 ホセ・マリア・ヒメネス\nDF 14 マルコス・ジョレンテ\nDF 15 クレマン・ラングレ\nDF 21 ハビ・ガラン\nMF 5 ロドリゴ・デ・パウル\n(75分→FW 10 アンヘル・コレア)\nMF 8 パブロ・バリオス\n(75分→FW 9 アレクサンデル・セルロート)\nMF 12 サムエウ・リーノ\n(64分→MF 4 コナー・ギャラガー)\nMF 22 ジュリアーノ・シメオネ\n(64分→DF 16 ナウエル・モリーナ)\nFW 7 アントワーヌ・グリーズマン\n(71分→DF 24 ロビン・ル・ノルマン)\nFW 19 フリアン・アルバレス\n控え\nGK 1 フアン・ムッソ\nGK 31 アントニオ・ゴミス\nDF 20 アクセル・ビツェル\nDF 23 ヘイニウド・マンダーバ\nMF 11 トマ・ルマル\nMF 17 ロドリゴ・リケルメ\n監督\nディエゴ・シメオネ", "as": 1, "id": "m018", "seedVer": 1, "round": "ラウンド16 第1戦"}, {"no": 19, "date": "2025-03-20", "venue": "埼玉スタジアム2002", "home": "日本代表", "away": "バーレーン代表", "hs": 2, "result": "W", "comp": "北中米W杯アジア最終予選", "official": true, "memo": "最速でW杯出場決定！", "homeScorers": "鎌田大地(66分)\n久保建英(87分)", "awayScorers": "", "homeLineup": "先発\nGK 1 鈴木彩艶\nDF 21 伊藤洋輝\nDF 4 板倉滉\nDF 22 瀬古歩夢\nMF 6 遠藤航\nMF 8 南野拓実\n(63分→MF 15 鎌田大地)\nMF 5 守田英正\n(46分→MF 17 田中碧)\nMF 20 久保建英\nMF 7 三笘薫\n(76分→MF 13 中村敬斗)\nMF 10 堂安律\n(63分→MF 14 伊東純也)\nFW 9 上田綺世\n(86分→FW 18 町野修斗)\n控え\nGK 12 大迫敬介\nGK 23 谷晃生\nDF 2 菅原由勢\nDF 3 高井幸大\nDF 16 中山雄太\nMF 19 旗手怜央\nFW 11 前田大然\n監督\n森保一", "awayLineup": "", "as": 0, "id": "m019", "seedVer": 1}, {"id": "m020", "no": 20, "seedVer": 2, "date": "2026-05-06", "ko": "15:00", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "ヴィッセル神戸", "hs": 1, "as": 1, "hpk": 4, "apk": 5, "result": "D", "comp": "J1百年構想リーグ", "round": "地域リーグラウンド WEST 第15節", "official": true, "memo": "PK戦4-5で敗戦", "homeScorers": "加藤陸次樹", "awayScorers": "小松蓮", "homeLineup": "先発\nGK 1 大迫敬介\nDF 3 山崎大地 🟨\nDF 19 佐々木翔\nDF 33 塩谷司\nMF 6 川辺駿\nMF 15 中野就斗\nMF 24 東俊希\nMF 35 中島洋太朗 81'▼\nFW 11 加藤陸次樹 ⚽ 71'▼\nFW 17 木下康介\nFW 39 中村草太 🟨 81'▼\n控え\nGK 99 大内一生\nDF 16 志知孝明 81'▲\nMF 18 菅大輝\nMF 25 茶島雄介\nMF 40 小原基樹\nMF 45 小林志紋\nFW 9 ジャーメイン良 71'▲\nFW 10 鈴木章斗 81'▲\nFW 41 前田直輝\n監督\nバルトシュ ガウル\n出場停止\nDF 5 新井直人", "awayLineup": "先発\nGK 71 権田修一\nDF 3 マテウス トゥーレル 🟨\nDF 4 山川哲史 90'▼\nDF 24 酒井高徳\nDF 41 永戸勝也 66'▼\nMF 7 井手口陽介 🟨\nMF 25 鍬先祐弥 71'▼\nFW 10 大迫勇也\nFW 11 武藤嘉紀\nFW 13 佐々木大樹 46'▼\nFW 19 満田誠 46'▼\n控え\nGK 1 前川黛也\nDF 15 ジエゴ 66'▲\nDF 16 カエターノ 90'▲\nDF 23 広瀬陸斗 46'▲\nDF 80 ンドカ ボニフェイス\nMF 5 郷家友太\nMF 28 濱崎健斗\nMF 44 日高光揮 71'▲\nFW 29 小松蓮 ⚽ 46'▲\n監督\nミヒャエル スキッベ", "homeForm": "3-4-2-1", "awayForm": "3-4-2-1", "homeShape": "1 / 33 3 19 / 15 6 24 16 / 9 10 / 17", "awayShape": "71 / 16 3 24 / 15 44 7 23 / 29 11 / 10", "shapeNote": "後半45分時点の配置", "photos": []}, {"id": "m021", "no": 21, "seedVer": 2, "date": "2026-09-02", "ko": "19:00", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "名古屋グランパス", "hs": 3, "as": 0, "hpk": null, "apk": null, "result": "W", "comp": "J1リーグ", "round": "第5節", "official": true, "memo": "", "homeScorers": "加藤陸次樹\n鈴木章斗\nセバスティアン アレー", "awayScorers": "", "homeLineup": "先発\nGK 99 大内一生\n15 中野就斗\n4 荒木隼人\n19 佐々木翔\n5 新井直人\n6 川辺駿\n14 松本泰志\n7 東俊希\n11 加藤陸次樹 ⚽\n8 川村拓夢\n10 鈴木章斗 ⚽\n控え\nGK 1 大迫敬介\n16 志知孝明\n37 キム ジュソン\n18 菅大輝\n32 越道草太\n35 中島洋太朗\n46 野口蓮斗\n22 セバスティアン アレー ⚽\n23 鮎川峻", "awayLineup": "", "homeForm": "", "awayForm": "", "homeShape": "", "awayShape": "", "shapeNote": "", "photos": []}, {"id": "m022", "no": 22, "seedVer": 2, "date": "2026-10-17", "ko": "14:00", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "京都サンガF.C.", "hs": 3, "as": 0, "hpk": null, "apk": null, "result": "W", "comp": "J1リーグ", "round": "第10節", "official": true, "memo": "", "homeScorers": "菅大輝\n鈴木章斗\n加藤陸次樹", "awayScorers": "", "homeLineup": "先発\nGK 1 大迫敬介\n15 中野就斗\n4 荒木隼人\n7 東俊希\n5 新井直人\n6 川辺駿\n35 中島洋太朗\n18 菅大輝 ⚽\n23 鮎川峻\n10 鈴木章斗 ⚽\n22 セバスティアン アレー\n控え\nGK 99 大内一生\n37 キム ジュソン\n8 川村拓夢\n14 松本泰志\n32 越道草太\n45 小林志紋\n9 クシニ イェンギ\n11 加藤陸次樹 ⚽\n29 浅野拓磨", "awayLineup": "", "homeForm": "", "awayForm": "", "homeShape": "", "awayShape": "", "shapeNote": "", "photos": []}];
 const $=s=>document.getElementById(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RL={W:'勝ち',D:'引き分け',L:'負け'};
+/* competition emblems: tiny inline WebP (about 20KB for all), matched by name */
+const LOGO={"ligue1": "data:image/webp;base64,UklGRioDAABXRUJQVlA4IB4DAACQEACdASovADAAPnk0lkckoqIhLjQLMJAPCWwAs7NHQslDOQ+5OC72gDcAfqbus3WQegB5X366fBf+4OEO9dnI5nxP5vhBle8ANJNMR/7vlc+ifYI6VX7AMKRSyNIVyQrKGr9HM9GSGj8opruxWtFDO43opihSVtYxDBE87FMN2q42d6WfU+hwqABQBAAA/vqkmf86fgP7tP4yMdQtuTA/iWMT3WKqDLblWkyXjTvLDXBM3/mU9rLdZQ02mFwYi1JV+r+RGbA9YrGlgfyo0OShmpy9jqtdgsiux3G6gLleVVelZ2/qNIczG3z/+y3f9tpPDbvo/1Ja+OJ5zFz9K6NjjjsT22kEpO1kJcREiXEhN/3X8v6qtlK/9/iA+Oda9dBx+2Oz+K2/DsbjViVIu3Zv/V/70fiV2vn9zCw1tOdP8PBeQ1l4/cS41fKHj7U7fOT/UB4ys8l64LNRp1jvKTBZBjs5POkEZ1HOD05v69uH5cx0wWIELB8kou00KI1tHe2RIGwZOom3lQYJxo9Cl35ov4rpnQ//4nDHp7xF2PouKiTnUM8oao77yHNdEoCo41t6yZxfRcZ69e512ePfNt8Iz3rgzK4RNTmxxYvmv9GgLYaE3SncvXquH0+9R2y1/AgraiAAZV/8EvexetDNMqstOFb9tkf3jfj+8oLjm1dmrFGEChRxXzoRS6oa+jKKwYLCGxYGQkHVFMtQQznXFjawmsLjblmC+x+lviN5mjjdtVNL7E+2x3BRUTLTDnqQs1af1eoicFOv4SKbmO10efH/oMCpXLS6Xv33YHykJNTYIsaiieu58Nf3PvlFK/4Azul6zjDa8UB5e4PfZ5LY4WCd5pH2Z+AhDpWyzJKsdwPS7CJ1cRs14dv3tXDss/+MiGf91v3j/ofkOMpQHTX8aMzc/oquJYhgbB26fxP5/B0qJ+ioW/yGLtzzaSXHVmX2mzLVVHUBobkH1KGG2e5f9W7gAVdoAXloC+4e2ZlsuqToUr/4UXpsP/Z05C/bJ/dXg6bSSGJd/E4TpzlPGKxrL/BhJs/yd//q08o7ZbAOAAA=", "bundes": "data:image/webp;base64,UklGRgACAABXRUJQVlA4IPQBAACwCgCdASowADAAPnUukkYkoqGhONSYAJAOiWwAs7OFAs+176FuAbZbxYP1m30DgK/LC9jvyjEUvmyfj0+jvYGM21z7VMypofjZq+p5zSc1PD6rg1DMaEicOoJZuZoAAP74R4f+1qDPKknkDXBr1eHEG+D3R+1OLc3TVm0Cyf3K1NIveFXz/+/aX77S/faXfwPg15F0I9wfs3xEHJrPYlDd14IN388rs8381qrCFOpAqxsxx6Wm0nqqPOKNpOmH3S330+g9p6lMfKWN8Xz/Qr8QZKz7FE5g6a891duc33vg1ptCq3qTIbAYaT4NizaQa9cOTwPVyqHJjTti0iTu8Q6Ow+5fyJ+51TTX/273JfKR+4HR2krw0mcEq+WGO+wEC1yVMuHmaprOBnj9+BH80W77TF25pY8A1v8jIijbvbSNb8oGSaL5Bqp9l8BIPrvc9yjm7b6cn8zGznZcv/Kqaur5i5Vrl27Qj4FAjwPYgkEAtVJzD2npfSeFIfXI/ujOP0VYl9udLnDSA+0e+E7JezrXl77ULvCCSAvqwFoik/elvj93vS2C/7n6+P/x7Zz2ZBl7SUXw/Zzqsks8qA3S8cf6W+pLc1rtQpwHvJIxsr4byZsRR5nvI8ne9z+GQ7iIXJZC3+2dTCaWWujBXQ/ppRkggAAAAA==", "seriea": "data:image/webp;base64,UklGRsQFAABXRUJQVlA4WAoAAAAQAAAAKgAALwAAQUxQSDoCAAABoHRt2yFJ1v+8X5Tatm3btt0ru3tl2zbGtrGzbdu2md/7PqOM+CIiYgIQu6Dj2E9p/H+zH1tWcggtGHOcxnz8uU8dkUAi9Yd9Rc1H5VNpVD37pzLWVxWdC+XwAWPRczmCYXHOM7baez1qRkGkqP1b1HhUrijlQoh0mP+7WQJv9/aqCwkQlT1Gz4RmP2+IBMkdqn9smoSez0UumUTldtMzsfH3DnCJUDz9EdNkVJ4rB0lSWOE68wxo/L5SxQQiFdvcxiBUXVrDSSw4rDVlUM97EcUTV/lKBqLqeESxgIof00LxhmZO4pQqM5PG0J6LXEEMieq+bhpM7TAkhiuYrsrgpr/Ocy6Pk4Z30Yej5s4vFcn/AS1/M6bBJwX/X1S51CL6NGi/Nm5REwKgoEL3r2jp8MVRJQ4ASrU9Ss90vd7p/uMKuj2sqfHB0v+JMIrKlJVv1HICQfEz6tOi58xK1YG6sz43y8BdvUtLSdt7VJm+8trGrvPwl5gFb7dUlPILqMyg2df10fULsyzQ8zr0MWUm1d4ccCIrND5NY1b0a1IzouTFPzNnGVDPD8+6Ja+TmlqOfKIaShU2OfQD1VJR8sPtrmoxAHR+ldRwluNfpwZVEwBwUUGtLZ/RNJCRL01GnfoiyFvvBdKHMOXPZ0oqlkFMJxW6jnqbqomUfGtGBEBiAGVqosIRUi2WKn880QuRILETzH+T1BhKPjugJQTJHaqW79Bp3/u0PMaH59dGqQihBcNeUvsf9Zc6JAVWUDggZAMAANASAJ0BKisAMAA+eTaWSCSioiEnK2iQDwlsALs5jf4BzJUneb/i7y8G/fgbgYC49U/5TpAeJn05PMB0MPQA/VXrD/QA8sP2PP20vADx84HbKiHSBWkMm/6Xl0+k/YF/k39N/43APfpmvViCDphyW3lqVA7ZgvsMo3EjrgTbnitKuqAzF/ijT7BW2RjYqeIoVqB51UxQwJi3rl9zSUljQAD++Cvf7xbo2Bbh5Oe2K3dDqnJuvO9fWaad9UXIJv1tu63H4KjKn/2Dh+UxvhAd4KvsY/icWN53/NCOUKB4DPacb/cmcZKuXpCrAvyK+fP78IGlVp+1zwMEwQSGLczUP/QZuJqEPyA+kaxbr8M69kRkwadm3SLslVDmulsrqGgIpo7fcvCYEOWGBaMrtwTmn4bd+pEdQlFw3O+VKOBXwoSTFrt/zwTuy+8Z/X29DrW4HM9J0DH4QT6kY69BDmU/Z/72jTvvahIcNh6KGZjzqWMH4QHlEbWKjv4uwCyvDhL5Pibj1ffJrkcP/CUR14eGoV7nHRhEP6036Uj4SDH0vtgs/n5eg6LIuz6zrMsXGE4pxvhZI/sA+8EAhT+edOMuFFwkrLBB8dIJdz0DVoLoq8r+z+QkdTIO2NXqaiRMfwBDdvbhhy8C5wlPyvs6kr9RbswnKp2nxK19/UjzHS0vfVdgACvOXGHwINaPGpOnVaYF6xQKBjTm30I4labYs+6a5ZiZEwe0OMU7d5BVfHIQjT//I+FK+vsenNmEIN4U3N6uOOav0t+OgICwnK/mcioQhh77n2W+tE8nOi9dgQFLPqijiB2s4kcyofft1hxtN7UIISLWZCJ1XTOI7sLl7P/e/wwXa819gXP8lOlOqqAlzSTXRNkeEGvLzQ4brw/BBmcbkm7uHkCz5oBce1v06K4rwthnF/IeE785xgMNn/8xRuroy0v/mGcBwUkJQ7olIIFbaqh3n/7r+6aw0QIqTtTg7ecgSHN/O51toKRza0tXQtAV5dqjGIhGyXkpUR3T9U5gvbxbDiXebx2Lz+fTf5rf7QWeIX4Ko8SNtSxbK/ZNX328N/PWxAAfy/wQ/ASBy4LmgUgYGx0+ffraWl7/va869KPUV5GEy9HJDVv/z/wyKrbng9aWtQg179mA/v/HZVVTdx2QAAA=", "acle": "data:image/webp;base64,UklGRngFAABXRUJQVlA4WAoAAAAQAAAAGwAALwAAQUxQSHICAAABoLVteyFBXtD7JanG2LZt255Z27bPbNu2bdu2bdu7leR7D7o71RsRE4Du6263/Y0P3vXO25+88zMZPvj67XcevvfMg3ZeMwpHPfMHm/zDU/uTpMZajUpSNdYqSfqobLIGz/81aPM0kP9qs8hb//wnNkfDX2fidjYp8BS44fsHbUbMd+nvBPZOhmKBzwMCWxr0t2qRqF8MzgwAkTvoi3geAQcATpZoLKL/DjemxsiQb1TTAl/vKwIIYOR69UXO7mQEtbbVJgxp/GtOFxGRjg6mPOQX1RTl9xUIgN4ZANzIkBJ4QdmKtJ2/excYKwfTp0SuhoUpnXVtVcRg+1wTlH+MFQGqb+d9rRG0+ZraKPKdMmAxOujJrQHBkwyNAu8VI8acRX7dv1XZVK6lb+R5Apwxs/756VJebTMnJ6fthAyV53jsqB/i1lWL7VMiV8CUTuCbY3EzvxmdyS4pysk2m/hb3A/Z0j/4/HBsyJDgR8iiF/jZpKptcwh5QZfdE5S/Dev2BMOBY6zAPESes+9/mvD73MvJJ6oQWDP0Dw1X/MmED49W/XhsRxHAYr0Q/vWNyD8D/12EFqh12I+eySHft5tBXXHuPPoUz/PRFVIHRgbcxtAo8PKlLZFos7GfM9aLvKmciSQIuu7+bdCayFf7dYAg2eBc+prAbeFQ0GSjXtJIxvjaNCtFINlz4T/v/8sfHyJFTNltxoa7OydpAKZutPFWm2666cabjUO6VMfvuOP4BcunDx48aOiIqWvt0UYkAZew4AlwDaTlqJ/zPIaotTHm/rOOIvUsrqdnsufRcHUM1s0j01V/HgupU3qeoQADT4ADAFZQOCDgAgAA0A0AnQEqHAAwAD55MpJGpKMhoTAaqqiQDwlmALEfmACQIzyOFY6YBvINc71hHwWP7vgyvfuXmBpO8dfnv5+noT/e/2j4Bf5H/TP9hwKP6xo3NS/Ky9Mx60m8Y8+5+I6v7tDAG+CTV4LKXdz+/pWK9H9GBLnt5UAA/iyfuH/BzyGZ+8dAwb+7YdQi0jaOYM7EXiuhCrRtigthHbHZ16hLPLQ+qEkTz2lLX9x0TdeR323FmvItVtH85wabQ2iISsq//S+iYKbjBr4mO+rKg5mfkLoAEoe+Joz4933U7mKu9yKTl8XE8T9gqpTedOI66voQu0+sKlT7ROstdO/0pql4YYeRWT/40J0ehi4m9tfKEFJq1gSppNQmyqPzpf8qk6IJ92YGLYspTv6+n7PWRiUBxUgu7gTBGwqsbn+7h1aNupo3QrJIBIf55ySjhue4Bljj6FGmqZrFg2sSPjKV6oQ9rTakXgseZk1o9IhX/4MBWGdXD7PN70uKRX25mE2kj/FQJxSJfTCgde2Sxkx70EofvRvC/+DPQOTOymAPApr9+Ks7wP1cPBIbMnoVQUCp50sVow4klgtBeKvmeLxJ3iNyYZlVuCzTk+a3OYz7kh5Xq/XMTPikHWK2BT+Zi87uVgbWo8gsiM60Vm3EHiKfVEn+e6koIVL/cBVCxb2qbRKCUvfun0yp49rRW4huoqLv7Y20UZucTNe3FaWfweTpf92tH4LHZxe46OS/UmYs9UxkM8BOYe41xmPzZz9rM3Cfn7k6uzOjC8YuJuXoZV1PsY7rmDZnnpNv3o2RE1coHuQTzUlJGz61O6RjM66KoVewEluGLV0h71VyeymuOzFDNGbmOP7LDbg7p/5nqLji1Ir97syu3YeU6N6B+zTrwcn+KH9Ju0HcxBp1mU86So+SpYHyionOolva0AyCk1oX05wLBoY+jZ7/V3MX2YcQ4LOOclXthunzxwX4kAdXX5PBNATAAA==", "j100": "data:image/webp;base64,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", "wcq": "data:image/webp;base64,UklGRlADAABXRUJQVlA4IEQDAABQEQCdASorADAAPnkulUakoiIhLjgMyJAPCWwAnTKEcDeU/lB7AljfpOsJTp5mDavqA/MX+d9UPpPeYD9aeol/hfUA/vPUHegB5aP7OfBp+2v7h+0zS79ro6e67fnNfJDao148vBCa89OwrMRMK97cYn/scJe01va6C0buQVouosFXasrpGbabpDvE7JzhGoF/QAAA/vaBflOCnAGS48vWtwx6UYpP1A+CP7LTVv3G179fL5YvxR5Cltyf/LwegP8m7QWgeH0n2dXPiclV/+lX+aAo4z83yYVWXtBL1wquu0EcLlvxyfEB4ElJTIjE7uXez0iwWNOuYEsd3+21TqnnlWY0ZGY5s+4R8TIklXxA0DXhx6wZ3TjMu2GMScYhgq/OwnFU8H3eBmxaAY2k8Wk9onv59Bv7yLm+LrDIj5EijFdw6BBhrX17RtEI6mBvBeHJJBOvpI+wJCXuNXhEooLs+D8rJBUD1nGIOi+DZCD4uogxeExygc0gA8TLT/N7t4VvsevkwJRrAhVa315TUpaqrPI+up4+cLL8CH5MCXvy4SDJy2vn42FtZa0OGsQ0Urs8og5P0lPe2BNpz1CyYSy15XkvrTdE/46vcQTkVCHbLI3/nTA0uFQTHsGbUPsaYrxtqVjtZMPolvLzffjnQ/yIT0HkgyPwL2lUVfYiGzp+YazjqWlz8ProRcWG919dGoFRVgbA3WAFsop/EmcQH2NwWJsc71J4CFuZtliKajDriTFfPT5JXkL1N90QXRnWDthaPIonDWp48gZ+4dv93oJ3TmVJc+SF9JfWcwbwq9i9Xt/EoEMkhHst/biPvUo5ry0ZmWjTGLpkAt2yk+IavaLEN6iTYaiRFdKRXW2980LF6Kzjh103RezrkxwN1Axwv2QGUmtkA2rveP/msyi4htHy9+1fS/vGcMIWR/xFHC8hXIykxBola8Gq0fKgoFJoxEIoNZTlPiZMMkusonmI0BDbkyzZW4D9SSbFHF5/EIWKzfVahMbg2WDVbv/QCezOYJ/TJsLD89F4QJIlhaC7Akitmykm2J6W8iQsCKTbz4ubooXdZeIZf/kkgBpk77+IbFDoPxgVfk2+34gPECBW35P44MAAAA==", "ucl": "data:image/webp;base64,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", "acl2": "data:image/webp;base64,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", "laliga": "data:image/webp;base64,UklGRs4FAABXRUJQVlA4WAoAAAAQAAAAMwAALwAAQUxQSBUDAAABoLVtmyFJXtEXkdFj27Y9p7Zt2zrTqW3btrG2vY21bVRHRnzXlVnxRmVHhAO3bcPIvqA5ozu1h277A0EHNOXjDz6O/dH7b7ywPxCUZiEL3Xr/w2g12dk5ubk5n56HklT3V0YeR0G6FK1jaN0ZSQTiOdY2trH5vN2tgLqzNtZxPs/3ZGtYc7pDfreI813Ksl9Yw2BBD0jBamdDmy4bptqi7ByHblnzSw0hUVbkfeuuSfMyUm5NZY2u4FEUgFHRFnYr5PtuSWr4l7Gojniy3qCM+bm6kM6ug5dRZvjD4oEALFnhG2vALkagSWtRZsNUC5Iwu8Ia1EFSkAWz1aRgzYCsbHfjQpbxsJ6TMKM6fxnACjuj7Dhm/V4HZULRLUasFSgb72GN97BWwOwpUs7BEw3+NhZlJz2sTvmhRRsX0l3PM5BlPy8jUSZL5DJiTUDZcjhJc1dPdgiyjqBqb0LIWuvJBoEyNru4FODYM2S9phCLZPnvLMq6INZOfPD+a0aSkI9ziDeOd42yRaRgdWEDNv5SELisqj8amN31FJ1yR8t/N1aFVGyp6C5mfVNZSKxP2TpL0r0IeBlryOoZsbByHVn+b/++Pbt3btm0e1PrZinMWhdlHj1tQ/b5zXFl38asFyKWT4sYSP+fYn7Qg2g7zMyvNSOWT1ngXzaG+el+RDTEw5obZX5X/9kYp3umP1GgqvxgYXYro1LxqbEmZH5+UHxUFd3CrG8rRayMPms4n/nVEXFHihZ4WL1jVmafm/zCEBl3JKn5f5i1Lcoyk6AyQ9OOdjxkvYEfo+8UjlgJHDhbXY/vov9b+Vmet5cztYfnMbo4yhJbygpfY9b9pOWMO2Bm/6wlZAGMVPdfY9E1oyhLpllkIN+DH2XrCDiZFlkNslS/du1atWjRolmjFo1lIs1nzV4b5vfHKJFkZvvQQNm00589r3jSyx7gwei4K0Ykk0l0DsEhj2fkzi8er4aSDotZgy5vQdQpURA/sod1evfpohK+GUkOvHyOtWH+fEkpMKMgzmCN75hzFpf2donn9PlgacmkHQEAVlA4IJICAAAQDgCdASo0ADAAPnUwlEYkoyIhMBVeqJAOiWwAt+v7v/e5ccTyr354L7gP0j/ZdIDxQ+kB5gP2S/YDsT+gB+zvWH+gB5Yf7LfAv+5H7Ze0Y0URvcsDSBfmeutXXcMUhEF80ASU03B4o16ss6DGIpddt0UcT6qElQUAANbqLSL/qBlb/BBaTzoufAxfA+G6EBokiTw2BlSqh6KH3D0IOoefMROtzczCV/0wFLEoxQ6Df6V5Dzfs1Ic3n4siqxzLJp9wGlH9G22Djh/aXo/UBbJrxKWxuDhdIG6S89JgZ2yfNBKezXxMfe3esdUR2tt8trn/+MTZj28jvHnJJYXyiHUFNXP9DVmH6Y4bVUJf6Kd25VddHOPVDIY3MGuyqc2MFlSfFkQoEDgZtfgemgvMQguHqJunmcWdcTBmnjWe7Sc86yMyU9tH1hN0WwMUCR089D7/zZkCNV7DeSo7WuWp8l4T78Z2pEv8T+4g3scX9nkrmw0MH8MMzYayw+JqtMwyEvgsVwIoaApX/FAmKO8OHEGcGHTBm2SpE/zHtmndb+tcgkLnyzbvvDdK3HlMB8BfLa8w5dbsVJx/rlffPqIxLaGuT8DBPiGH9kYO2nujiN4kFuMwFU2QLdEziSDHkPFoJA5G6dYtY3R/CCBwa44uhSy3mFD/82Ow0DJq5MX/X2r7ewYiJmpEhAGmCz9PcRNzk50gyOHF75dxh5nxxPilS98EhuZ/iDVVqgo7ARVFWdpih0sL/Ix7SqpnWJNg0KzfuqOVmhVg/ZMgy3Dnfn/FrA6E6hRvoTu8mnQ///NFYr0Ca3V3sacvqQyJorgFIvz6zZE1SYC23Ct08tmWENB3QV+hIYI4Ro1R8v/lc+pzIC8AAAAA", "pl": "data:image/webp;base64,UklGRkYFAABXRUJQVlA4WAoAAAAQAAAALQAALwAAQUxQSMoDAAABoHZtmyFJHtATaIxt27Zt27Zt28Z6bNu2tbbt3WFnRDwfqjszJyImAL4F0gBKosC/pRGFtD/2kdB4jdGi7c6UiBWjeE7qJJc5DNXbQIYmgeL8oj5wl+yL03Sj8v+XPzSBLH117B/k3NKe8b7ey+dm6xcfQyBshYVPCl6zcfyHPtcJHZoQ+ve/PnUk/3lw4I1l63bf/Z5TXgM0xpJ8OLFEEp0sU/YsiZC8SBpEidCkyPZ0Z/Go4mOPffWc5L9T0LtBDKDCglCFMsz8mJHGkly8mh9NSAoZkoREyjl0cV4cyX8N+THJj2pChiKRGln71JzwypBfL2uQudRe8vvT5MtiQoagML5lup/Ib57Z74cnRWTzn06i41fsAR1MYzqzTeALQ8OWUIDSGtlKCaQ/fQ4qkMZk2oLrrEfL79sCWfMgYTW9MGQAhU58yeFD6Vm7KTkKb/zr6b4y6fokUcgRg+QpEVCKfE+tcT8NeWrdfwMyx+xg5E8LRLQovHXlbwWFDICzNHT85z/ScCli68xfu/oW34KKQn+6slC+FAYw0pGk9X7MiEj9Nt+EBBr/1T5zlPAj0GLej3SkI0nL96tEALO5BHmqFu317aMmUD6gUPI/65igJW/v3rH/yJ6pH/DJM/LXH/lhjBQJCZn8O1r6tEz4JWkdaTkEKiGFKfTo2xnPizP8ckq+Stdo3LxD7qvEQsQnRKrfnfVH0tHMTwkA4zgYvcjO0PFpDKNhUOs+qAJoGS0bsoYqT3cGMj4h7rlghqcQJYBoNGR1kfsFn2aCjJAoYp0LRMtm0FIh63nzHvJ4lq2gIjSGeHEMbvhQAmj+HclBpfmKc6Dj20v+GYyG3XXl7eSTW//+eZJx3AUVIcS7ayuPpwnk3NMvyP/6S7QiaXgWMgICwBp6gSKf7SoEJXHXWsMrCQAxancYzv5dEgCkuENreMGHwhGaYDQcB9TvIss4S8MDUD6Oxuf8Of7VbiN34ySNi+NyaB976ZG0dL7i3zeGlqTt7UPjnQjDqR/R+XLG40s6xz9+Y1FIHzPo0eNZHKPxFa+j5aWKdzUS1uhMY/h9JrGEXjDS4zakFT4kijjnnpcHhoRj2FfCrxD6Y3pNEIvuoTj3IjuUH2jM9xpDa3QLxfAgFHwLZKsIDY2BIVUMEikBjRlheNwChaBCImJjAOtIw+/SSBkoXoErzvgwhnSWzytAIlSBlC8ZZ6xzzhqP5I0WP/NpPSiEJFJsfkGf17oqPPi1AjReY+5he5/8+PsPj/eNKQFI1SgnFF6jAiBSpE0OAEIDgIRvVlA4IFYBAADwBgCdASouADAAPnkykUYkoyGhMdmaAJAPCWRpDWFRdoYtCxOvFCJAeWx0ANwBvCe8Y/6AioBfZSRvUstqYKAAAP75sPs9g+3JJKawrIH+HCx1HLD07G6gCHqy3fmhddnTiZ2uqs8qrFf10Dz619HKUJUrKdSZMERQeZzQWNgtq0zIT5P/N7YeZ4EVHBCelnnv4QIIWHgcOgQUo31kY8l6qcbpPU5hAkj6ecUBCURWgPCGuwtT+P6O4AKAeL0RPBgDPh8nbZL4/Rd4N0on1fw3yz1ApMGtPFoypFQmNQgWiKKWYCw68f6iR8AiyrXsH9cYJUXA1DYGccd7KSbMfh8w8s9VPsqKj712rf8D2IaZkZDvo3Ts8UrsxeXrmFLuPGFopH746tTz8d2JJ5AilCe61gHHUZP4JGP6Z+XPohX4M0HOxFmL4k98JuF1NPjZjId5YUJAAAA=", "j1": "data:image/webp;base64,UklGRkACAABXRUJQVlA4IDQCAABQDACdASpGADAAPnk2lEckoyIhKJgOiJAPCWMAMUryQDeQPJVeL5p0az6YMzx/Tnos9ZZKIHMdxqRQgAsrp0e9hkaFDw1cvcu+8ucNXPpt5Rh0cPKlOWIspXzch1NwjKFP3l2B9MvEewN+AAD+/Kkh/3yUYt/OfxHCGLjkv7nT7if/tXFb+tdtPEOLYxVNNgooE/NMopvWKkey4M+2E6+KwEpCkC0/8mTpRMoOXiryGt1vSNlSHhfWFEL4y/yspvp9qnVqKlo0qM9uO//uUHxP/sFlKuWdSg7kW6JfZ1kAe+MGKlx1Kz5okdUOLvdZk7vCO/yfET76r5Jc6NWKqKJ+MNn+vgQl60szX6T+ob0RwFrUr/vJkFh3XZSmaFKBufm78Sa/yvaVSG//vCP5x4ebpd7mfYAtHDLl8aHsAL8PDp+XEjuk3WHxnIs1ra3Bs4i3/4IEv/89YTmLk7g7fujE6/UxIP/gZdGI/L1kld7PIzC9fmzIBfPWpRaHabf9XP8QThUdNn/u+iQ7rOhuijtBncWlPwctHilFhjz2F/Q9zUUZSppYHagqrheEiqXefSakq5v2TE3sKywrSrqepAluhDbpbH3PBYgovMbh4pbp2rnEfzCFosamIf/34rhwAt7YJbbrLE+DVKjKJhXM8m228dTBIysyuR8e9Khxd+7PtOs9VT96hbhhpQ0guaCOZgaG/k7+p72LP+jGbr7BRdMEz1IOIftj7/G+7Mobr46fGvwAoAA=", "efl": "data:image/webp;base64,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", "copa": "data:image/webp;base64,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", "facup": "data:image/webp;base64,UklGRloIAABXRUJQVlA4WAoAAAAQAAAAHgAALwAAQUxQSCIEAAABoLZtm3G33tEzs1jbtm3btm3btm3bsW0nRVDHSdsdO23WemfuD8FOREwAlVzN7uM0qam0Gam/4Vl5zkqLV1gsFMNNFS8lzrs6wwCHioyVDjEaEF3gNp5KmXH9Bj9ARiwpr2KsZIwxxhmdKwiztHkbmb2ciFiJim583OTyrafWPo5DK1VqQiVUabU6ra7d07hcFP33j+2c8mVZUSoa+Sk6+t0NlDzzARErxPgmewDYl2+IcLu6fsWu818iAeBEe8YL0bdvUcIgXzyxuGli5vDxg3nAm6ehUv4dyFREnOr8jXOGEV8fZaL4oCUxwrUlcSI1LcajNmkSSTulUVEUIRQh4JTx0+FbT85ITXNwR+sOg1wcCoEiZYEVHBPhoWOMU+381DYPpAEb3KAUhcwQmArIlsSJkbdc0DUJWOdQjERyeK49EuRuUpOKnYZHuSvAhpIk/Yly+ucu55GKOLVLg/d9gR0lSck0843xxRBSEeMVNwpAwVnPYoDcfHv/OENsC+JEjGpkZ6VI45k4yGIkgsOQOosYFaqcFrQd39dBSKEoipBSwDcxZRSpqRCvEma/Q9heVwSKNYovh5vqORXJtNHXH+BmKoyJoc4mVp9iBCAmEKeiucr7hMH61sfN09de29tq27mVQ88FwqQCZ0Ux7ZrA1D7bri01+Yd/t4CcuXuuvvWsRbwIxstd821ezxN4BpF5VCp/3wDnaletSMXW9ax94NQXkfZGQdYe4N9LRXod32NShTNirEznyjWmiKwIiNdGZO0Cklyl9JJRH29T4Y0PK9ASmfXaIH1yZdYZKT99kPkOIu34n6bEdZ1SZlbU9kyHdwicg/HPBAiJQ0C8/Nb97yy1ZohX7MvFVGYTYJuN+PT/7FOS3BHoA9FNj7dEfXEwdCljZVdlCO/L+1t17d2416KXLvi+hTqJ8HYNdsthqYdJSzTs3kkiqlWrGhFdfzeENEthvnWnDQ7ERa2qRmWp5SPn0Mj8gqwfvi92cNI18YDHso9pmBMOZ52G17NASW+1ok0SXjsiFezwkkmzKqnmId7u9sU7kw7texD6BztnAeLRNUXC9ibwrw+NvLDjyWXXEHOvl+fe3Fg+c+deG0z+ijSkTDY6zGs2wDUZJY0060BVLA4WyJ/A+RuNiWwAKIoQilCMAsATnZ5cAS/I+A5cr/NTDEIYjUajYhRCFih31dUOGmXkFlmAU6RuFov/+446Zknps0wKxTCADURBqJ/d7u2Xth3Z+87nRwr+q9Br7B4cbPZRICOAT3m+evgh7yfOTk4hThaO53ZdCBxKVGltL1qLI+27Nxxp8UegpP+++M6uxIg4a3hKRew1SnNvGQ0nItJwbQr+c3+9d/X0du3btWu/4dHFO5EZCGmjJ0bEOPVKXN6B9FS8hqhuu3P/9SYVAVZQOCASBAAAMBUAnQEqHwAwAD5lJo5GJCIhITqoAIAMiWwAnTMOM++3canJxwIM1tkOeq9AG8H/sZ07n7HfBd+0vpAf/+8g/ongj4AvJnsxxaGXP4j+LcQPpVzwmqHiv/TP8ZxgdxH/mPTTvBpiH9K/4H9g9cH/Y8lnzj/1P8F8A38o/qn+/9bfqPv15MUFkPw91Ms5qFEPti1ly9/OjO6zL7/x9/29fKQA+ZsT5FOAvGFcVjH1gvrYAAD+9wgwqtUZ/pXblxgLzWIf/CYU0V8fg3yViZDdUNGevYZJPAGCe9kJXguE3bDrVioD3qhlUgjTrlZ1GLalgl+pM6hfTPMe63/UT/x7tg+/vvk/RQowHCjv9TnF3WxvKhFh4FwoIuUqmmyllRx32qab3+K4s7eweZUFZ+za2yPhkcsbMjsGN4a/QB00YGLW9H6neSmN5JSEvX4/6dAC9NxjRITjoHPYNjXqZitX4vop7SzyrqZx6YfKjGZNzleKk5eAJf+yyfZDD9aHfP4vc8pi71vuurXzSEberlX+ReipENG7yzDdb4g3m9zaqumaFFD7OhdchrPKSUO8TnTRGbu9JbQL8jT+3/80B+MVVtUHB/5yHzO8cPyKNty07v0pt/ItzBnOjT+Ut13MANmb72QdGKdc1bvItN8y5ABMgqT2huxweTTuo/EVfHz0Ui6ea8DP4khlkeX7OW2sWFOawhzH1cFT/sh92zKt6nboi7ILGhfab2pxmgbK75uk6//YRYDYjMv8t4Mk1x4u2tFilZEleLZVYKhK/wDjbjsFrjirkTpfqASasNJ+P9f+oWH0GW+v2tjCd8LtTzQW8ZIipartB46T/kZo593KcbhMV/fqekBiLz5Fo8z3PwSQqULAvnPlJ/+Y90FkSDa99k0+KRfIfXj+/bi7YMiLvPF7NY+1udjH/rSY3qKyt0wmJ94aon4lm4w5CTsyTGBipfxKaAQpYH8fvvJ8LhFOnXescR18Vw/b4YEnA1nbETEi/8QYSQ248JUvvER2OE5gXPOQC1Ac2Bx7ffdBz8LU5v7/4n8xXfTipwaBASHK7/KV9oNWrvkio2NujHq6aw6/1NZe3/a1PhruExOK63X+meIar1bp6nhajxwi1TL9CvPtmcuzlb8bg9n73WEMc/RNdMxGBqxKeQcLLQ13mHHOwKFJvCPS1+meeBckE09gO/+tW6Id62mbQk4qr1RvymQNBvDvmVwWGaMbeqnefIyY4OQw7rRDcEoG7V1wxyn0jVnUSNU36rkzWd/Ti6BWa1MWflpQyWlsJv0XWS6PEDi5a/Z1gWjsxc2agi4lk5geAmKYkXuac8T8+zSi6SF32a2xzcIcuYEeGONrHS3tRKns4vXQnSgcNCOn9puCdUQWOOcSGoZwAA==", "levain": "data:image/webp;base64,UklGRrIDAABXRUJQVlA4IKYDAAAQEgCdASo2ADAAPnk6k0eko6GhKrgMAJAPCWMAy+wS39jK67+LnXf+cPXTJ5fefyq5L9qX/C7wP2n/AehXcYf6rjoKAH8g/nPn453Hon9fPgM/WP0qjibkYNoKZV+rKghxHpnv+N3w9eEzpQpPv+E6BN9xo+Iz5qi3p9M7SvxmlhwNUnd/h+YJeAh1zaSQxQLiGQr/I9VLUAAA/vtkBA1v/GHHigTZJ9HCrEfLOryokuvjNbyK/ndCvKExKotPV320YUGcat1fy3CCdR8ySN6FXS/wYzWBkP+sYUBj/Y6p+cXuyPre2CylXpmid+3WvZLe7Nx9f7TbD+n8cTmSB/3//0zRYl1gI+QHxxTcaktTHqRpuGJ43fg58yfks7bLSQTvcM7MrbWTP+efMpCrFD/3lc85xocZwH/iPGFS16I/VgyEKIzHN/lB/REbOde//3jan031EbImOFJUQcaePsWn2DxYdYkOLZCqo+npP9//wgz8LXR4/XLRr82Zdznk8zJDFaR7g+mXjezw0Phrq4BnwU1ki2JPV/lPxeeWhHA1rE0qkiguoHaOPIfuH/GEnM//V7dmItxFbuyh6Uys1dncuFP2S1ZQs3UfIb9ojIMrnzT+U+ZnAnLO/RXTSfdgYR2xNgM+WqDB/bxyDwFSKO60umNYtxkcX+ybsevPwZXxZ7iIPfKiW2aJdVozHkdQWddKCQ1wPWYK9Iwffn1vVgRA/6nWUeKvAH38GnPDUcx2ExfG1zHx2Ml7BQ5U7/s7rf/Hk50j/VH5ak+4ERA6RQWV3JXlUTJUVl7lOiW0y7PaYjyyas2jlM895TRoJPGaHueasUrAhZiFC1WcHqa7XJbujOZT/FxFWsn/MBgnERNrSFatVBovLF0SVO9rhGm+8VfGvoZf5iAIbgE7FNlAzVDxq3rFRk+w4mxlkLieOC5lVJg33Uo2y8ALdTqLOFRUt0B/fgJRSP23eMkfze4L2f2Yzod1GzYg1NGP43eDMiF21TpsdJxQVNZ57Agt1ak0d8qjcafmnv3Bp9vjRqnTN/Y8PH7YQp5ekr4VbyglsT+surU2aMQCVmiZqFbGWJfOMg2wHLVHmn7p92BJeYsx4J7RBav2duDhEqSgrdIE1edyiIvcMA5VPfEOScuS1/byFbAZOTn285EU/n8QoHb5Cdt9eP4jLjTtShL9sa3ACgdByk3Iz46hg2OOczwBHYFbnqJ8zm7f6cJLlEZEqXENXV8U3xiq2gAA", "emperor": "data:image/webp;base64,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", "j2": "data:image/webp;base64,UklGRh4CAABXRUJQVlA4IBICAACQCgCdASosADAAPnk6k0eko6GhKrVcAJAPCWgAuVnrhAHiS/sBlkG86X5LNqf3VdEmfzNaWG/gNxORUbOKsrUtpYew0YXG84WeM0sqYsWRep1IaWfr/MlyPSMHJgAA++N//VM/zoOwmYHpm28L9b8/F9+Qcq7/8Xnx9XfzCeC/oNXPYUFN/R0iXe2NKhiXK67Ax21nrxu0p+OrTnr4t/RkO9nBMibqh/8ir6RCrUi7/+ee/+P/wEBJ/fVbjWfdfsfyyErDowqtfXH/4mPyvv1sErdrcNPjxVlJbhnEn/CIExm5T8C6yzSP/EWB9Eb2P2OQVRCi/6xUx51NQwdhWOtzDNZtHTZ6vOUhep4S8434yTFilMAVuBmyORKsB//G6UwDTfttBZahkExK7sxoSB4JNrake/2lVfaQcNW6WtffSecRE+BV1QyqN4wr3qu1DP536P8X8BdxbMx36jBr2a1IqdsY/jiIjAeNmwnKVX6zu9pdWgQTf4gg271CEuoaWGe3ZNK6QobZora6BpMwzRCnkGUF3MzG7H+PrWJurY81hJeNkj2ZEHjvmnub/9mif585Xsyj/kFZ/Y0P1pnxf/VGx57fBVmTATfbhcPjDmKtZjeodEy9ZtdIDzi69etiFsbknBLzmcoM48jl5s+PV+aYB3if/9J0Pun/4eSnf/5n5e4uiz8q0wZkEWL8qQRCBAAAAA=="};
+const COMP_GROUPS=[['リーグ',['J1リーグ','J1百年構想リーグ','J2リーグ','Premier League','Championship','LALIGA','セリエA','ブンデスリーガ','リーグアン']],
+  ['カップ戦',['天皇杯','YBCルヴァンカップ','FA Cup','Copa del Rey','UEFA Champions League','AFC Champions League ELITE','AFC Champions League2']],
+  ['代表・その他',['北中米W杯アジア最終予選','プレシーズンマッチ（親善試合）']]];
+const COMPS=COMP_GROUPS.flatMap(g=>g[1]);
+const compRank=c=>{const i=COMPS.indexOf(c);return i<0?999:i};
+const byComp=(a,b)=>compRank(a)-compRank(b)||a.localeCompare(b,'ja');
+function logoKey(c){c=String(c||'');
+  if(/百年構想/.test(c))return 'j100';if(/^(明治安田)?\s*J2/i.test(c))return 'j2';
+  if(/天皇杯/.test(c))return 'emperor';if(/ルヴァン|levain|ナビスコ/i.test(c))return 'levain';if(/FA\s*cup|FAカップ/i.test(c))return 'facup';
+  if(/copa\s*del\s*rey|コパ・?デル・?レイ|国王杯/i.test(c))return 'copa';if(/championship|チャンピオンシップ/i.test(c))return 'efl';if(/^(明治安田)?\s*J1\s*(League|リーグ)?$/i.test(c)||/^J1(League|リーグ)/i.test(c))return 'j1';
+  if(/premi(er|a)\s*league|プレミア/i.test(c))return 'pl';if(/la\s*liga|ラ・?リーガ/i.test(c))return 'laliga';
+  if(/UEFA\s*Champions|欧州チャンピオンズ/i.test(c))return 'ucl';if(/elite|エリート/i.test(c))return 'acle';
+  if(/(AFC|Asia|アジア)\s*Champions\s*League\s*(2|two)|ACL\s*2/i.test(c))return 'acl2';
+  if(/W杯.*予選|最終予選|Asian\s*Qualifiers/i.test(c))return 'wcq';if(/セリエ|serie\s*a/i.test(c))return 'seriea';
+  if(/ブンデス|bundesliga/i.test(c))return 'bundes';if(/リーグ・?アン|ligue\s*1/i.test(c))return 'ligue1';return ''}
+const logoImg=c=>{const k=logoKey(c);return k&&LOGO[k]?`<img class="lg" src="${LOGO[k]}" alt="" width="16" height="16" decoding="async">`:''};
+/* older spellings from the spreadsheet → the names used now */
+const COMP_FIX={'J1League':'J1リーグ','Premia League':'Premier League','Asia Champions League2':'AFC Champions League2','La liga':'LALIGA'};
+function fixComp(m){if(COMP_FIX[m.comp]){m.comp=COMP_FIX[m.comp];return true}
+  if(/^UEFA Champions League Lound 16 First Leg$/.test(m.comp)){m.comp='UEFA Champions League';if(!m.round)m.round='ラウンド16 第1戦';return true}return false}
 const FIELDS=['date','ko','venue','comp','round','home','away','hs','as','hpk','apk','homeScorers','awayScorers','homeLineup','awayLineup','homeForm','awayForm','homeShape','awayShape','shapeNote'];
 const FID={date:'iDate',ko:'iKo',venue:'iVenue',comp:'iComp',round:'iRound',home:'iHome',away:'iAway',hs:'iHs',as:'iAs',hpk:'iHpk',apk:'iApk',homeScorers:'iHsc',awayScorers:'iAsc',homeLineup:'iHl',awayLineup:'iAl',homeForm:'iHf',awayForm:'iAf',homeShape:'iHsh',awayShape:'iAsh',shapeNote:'iShn',memo:'iMemo'};
-let M=[],S=null,offOnly=false,view='list',editId=null,res='W',open=new Set(),loaded=false,pend=[],keep=[],favs=[],coverI=-1;
+let M=[],S=null,offOnly=false,view='list',editId=null,res='W',open=new Set(),loaded=false,pend=[],keep=[],favs=[],coverI=-1,coverCrop=null;
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 const sorted=()=>[...M].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.no||0)-(a.no||0));
@@ -369,12 +454,14 @@ function parseJSON(t){if(t&&typeof t==='object')return t;const s=String(t||''),a
 
 /* ---------- storage: Claude ---------- */
 function claudeStore(){
-  let col=null,assets=null,sample=null;
+  let col=null,assets=null,sample=null,metaDoc=null;
   return {
     init(){const timer=setTimeout(()=>{if(!loaded)localFallback('サーバーに接続できなかったため、このブラウザ内に保存しています。')},10000);
       claude.use('db').then(d=>{
         if(!d){clearTimeout(timer);localFallback('サインインしていないため、このブラウザ内にのみ保存しています。');return}
         col=d.collection('matches');
+        try{metaDoc=d.doc?d.doc('meta/prefs'):d.collection('meta').doc('prefs');
+          metaDoc.onSnapshot(x=>{const v=x&&(typeof x.data==='function'?x.data():x.data);if(v)setMeta(v)},()=>{})}catch(e){}
         col.onSnapshot(s=>{clearTimeout(timer);
           const docs=s&&s.docs?s.docs:(Array.isArray(s)?s:[]);
           M=docs.map(x=>{const v=typeof x.data==='function'?x.data():(x.data||x);return {...v,id:x.id||v.id}}).filter(m=>m&&m.date!==undefined);
@@ -386,6 +473,7 @@ function claudeStore(){
     },
     async save(m){if(col)return col.doc(m.id).set(m);return LOCAL.save(m)},
     async del(id){if(col)return col.doc(id).delete();return LOCAL.del(id)},
+    async saveMeta(o){if(metaDoc)return metaDoc.set(o);return LOCAL.saveMeta(o)},
     async putPhoto(full,thumb){if(!assets)throw new Error('写真を保存する権限がありません');const [a,b]=await Promise.all([assets.upload(full),thumb?assets.upload(thumb):null]);return b?a.id+'~'+b.id:a.id},
     photoUrl:async(ref,small)=>'/_blob/'+encodeURIComponent(refPart(ref,small)),
     canRead:()=>!!sample,
@@ -405,8 +493,10 @@ const idb=()=>new Promise((ok,ng)=>{const r=indexedDB.open('kansen',1);r.onupgra
 async function idbDo(mode,fn){const d=await idb();return new Promise((ok,ng)=>{const t=d.transaction('photos',mode),st=t.objectStore('photos');const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ng(t.error)})}
 const urlCache={};
 const LOCAL={
-  init(msg){let raw=null;try{raw=localStorage.getItem(LS)}catch(e){}
+  async saveMeta(o){localStorage.setItem('kansen-meta',JSON.stringify(o))},
+  init(msg){try{META=normMeta(JSON.parse(localStorage.getItem('kansen-meta')||'{}'))}catch(e){}let raw=null;try{raw=localStorage.getItem(LS)}catch(e){}
     if(raw===null){M=SEED.map(m=>({...m}))}else{try{M=JSON.parse(raw)||[]}catch(e){M=[]}}
+    if(M.map(fixComp).some(Boolean)&&raw!==null)this.persist();
     let sv=0;try{sv=+localStorage.getItem(LSV)||(raw!==null?1:0)}catch(e){}
     const ver=SEED.reduce((a,m)=>Math.max(a,m.seedVer||1),0);
     if(raw!==null&&sv<ver)SEED.filter(m=>(m.seedVer||1)>sv&&!M.some(x=>x.id===m.id)).forEach(m=>M.push({...m}));
@@ -475,12 +565,12 @@ function board(){
 function opts(){
   const keepV=[$('fYear').value,$('fComp').value];
   const ys=[...new Set(M.map(m=>(m.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
-  const cs=[...new Set(M.map(m=>m.comp).filter(Boolean))].sort();
+  const cs=[...new Set(M.map(m=>m.comp).filter(Boolean))].sort(byComp);
   $('fYear').innerHTML='<option value="">年：すべて</option>'+ys.map(y=>`<option>${esc(y)}</option>`).join('');
   $('fComp').innerHTML='<option value="">大会：すべて</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('');
   $('fYear').value=ys.includes(keepV[0])?keepV[0]:'';$('fComp').value=cs.includes(keepV[1])?keepV[1]:'';
   const dl=(id,arr)=>$(id).innerHTML=[...new Set(arr.filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('');
-  dl('teamList',M.flatMap(m=>[m.home,m.away]));dl('venueList',M.map(m=>m.venue));dl('compList',cs);
+  dl('teamList',M.flatMap(m=>[m.home,m.away]));dl('venueList',M.map(m=>m.venue));dl('compList',[...cs,...COMPS]);
 }
 function list(){
   const q=$('q').value.trim().toLowerCase(),y=$('fYear').value,c=$('fComp').value,r=$('fRes').value;
@@ -496,11 +586,11 @@ function list(){
     const bd=[(m.homeLineup||m.awayLineup)&&'メンバー',(m.homeShape||m.awayShape)&&'フォーメーション',(m.favs||[]).length&&`写真 ${m.favs.length}`,(m.photos||[]).length&&`スクショ ${m.photos.length}`].filter(Boolean);
     const isOpen=open.has(m.id);
     return `<article class="tk ${esc(m.result)}${isOpen?' open':''}" data-id="${esc(m.id)}">
-     ${m.cover?`<button type="button" class="cv" data-ph="${esc(m.cover)}" aria-label="表紙の写真を大きく表示"><img alt="${esc(m.home)}対${esc(m.away)}の写真" loading="lazy" data-small="1" data-src="${esc(m.cover)}"></button>`:''}
+     ${m.cover?`<button type="button" class="cv" data-ph="${esc(m.cover)}" aria-label="表紙の写真を大きく表示"><img alt="${esc(m.home)}対${esc(m.away)}の写真" loading="lazy"${m.coverCrop&&m.coverCrop.z>1.4?'':' data-small="1"'} data-src="${esc(m.cover)}"${m.coverCrop&&m.coverCrop.r?` class="fr" style="${cropStyle(m.coverCrop)}"`:''}></button>`:''}
      <div class="stub"><span class="y num">${esc(Y)}</span><span class="md num">${esc(+Mo||'')}.${esc(+D||'')}</span>${m.ko?`<span class="ko num">${esc(m.ko)} KO</span>`:''}<span class="no">No.${esc(m.no??'')}</span></div>
      <div class="body" tabindex="0" aria-expanded="${isOpen}">
       <span class="res ${esc(m.result)}">${resl}</span>
-      <div class="meta"><span class="chip${m.official?'':' fr'}">${esc(m.comp)}</span>${m.round?`<span>${esc(m.round)}</span>`:''}<span>${esc(m.venue)}</span></div>
+      <div class="meta"><span class="chip${m.official?'':' fr'}">${logoImg(m.comp)}${esc(m.comp)}</span>${m.round?`<span>${esc(m.round)}</span>`:''}<span>${esc(m.venue)}</span></div>
       <div class="match"><span class="t">${esc(m.home)}</span><span class="scw"><span class="sc num">${esc(m.hs)} - ${esc(m.as)}</span>${pk?`<span class="pk">PK ${esc(m.hpk)} - ${esc(m.apk)}</span>`:''}</span><span class="t">${esc(m.away)}</span></div>
       ${m.memo?`<p class="memo">${esc(m.memo)}</p>`:''}
       ${bd.length&&!isOpen?`<div class="badges">${bd.map(b=>`<span>${esc(b)}</span>`).join('')}</div>`:''}
@@ -517,7 +607,7 @@ function detail(m){
     ${(m.favs||[]).length?`<div class="sec"><h4>お気に入りの写真</h4><div class="ph fav">${m.favs.map(p=>`<button type="button" data-ph="${esc(p)}"><img alt="観戦写真" loading="lazy" data-small="1" data-src="${esc(p)}"></button>`).join('')}</div></div>`:''}
     ${(m.photos||[]).length?`<div class="sec"><h4>スクショ</h4><div class="ph">${m.photos.map(p=>`<button type="button" data-ph="${esc(p)}"><img alt="試合の写真" loading="lazy" data-small="1" data-src="${esc(p)}"></button>`).join('')}</div></div>`:''}
     ${!gl&&!lu?'<p class="note">得点者・メンバーは未入力です。「スクショで更新」から写真で追加できます。</p>':''}
-    <div class="acts"><label class="ghost pick" style="cursor:pointer">＋ 写真を追加<input type="file" accept="image/*" multiple hidden data-quick="${esc(m.id)}"></label><button type="button" class="ghost" data-a="shot">スクショで更新</button><button type="button" class="ghost" data-a="edit">編集</button><button type="button" class="ghost danger" data-a="del">削除</button></div>
+    <div class="acts"><label class="ghost pick" style="cursor:pointer">＋ 写真を追加<input type="file" accept="image/*" multiple hidden data-quick="${esc(m.id)}"></label>${m.cover?'<button type="button" class="ghost" data-a="crop">表紙の画角</button>':''}<button type="button" class="ghost" data-a="shot">スクショで更新</button><button type="button" class="ghost" data-a="edit">編集</button><button type="button" class="ghost danger" data-a="del">削除</button></div>
   </div>`}
 async function hydratePhotos(){await Promise.all([...document.querySelectorAll('img[data-src]:not([src])')].map(async im=>{try{const u=await S.photoUrl(im.dataset.src,!!im.dataset.small);if(u)im.src=u}catch(e){}}))}
 
@@ -528,7 +618,7 @@ function group(key,lim){
 }
 function rows(arr){
   const mx=Math.max(1,...arr.map(x=>x[1].n));
-  return arr.map(([k,t])=>`<div class="row"><span class="lab" title="${esc(k)}">${esc(k)}</span>
+  return arr.map(([k,t])=>`<div class="row"><span class="lab" title="${esc(k)}">${logoImg(k)}${esc(k)}</span>
    <span class="bars" style="width:${t.n/mx*100}%"><i style="flex:${t.W};background:var(--win)"></i><i style="flex:${t.D};background:var(--draw)"></i><i style="flex:${t.L};background:var(--lose)"></i></span>
    <span class="n num">${t.n}試合 ${t.W}勝${t.D}分${t.L}敗</span></div>`).join('')||'<p class="note">データがありません</p>';
 }
@@ -558,7 +648,7 @@ function stats(){
      <p class="note" style="padding-top:0">タブ区切りでコピーしてExcelに貼り付けられます。Excelから同じ列順（No. / 日付 / スタジアム / ホーム / アウェイ / ホーム得点 / アウェイ得点 / 結果 W・D・L / 大会 / 公式戦 1・0 / メモ）で貼り付けて取り込むこともできます。</p>
      <div class="io"><button class="ghost" id="bCopy">表をコピー</button><button class="ghost" id="bImp">貼り付けて取り込む</button><textarea id="tIo" aria-label="取り込むデータ" placeholder="ここにExcelの行を貼り付け"></textarea></div></div>`;
 }
-function render(){board();opts();list();if(view==='stat')stats()}
+function render(){mver++;board();opts();list();if(view==='stat')statsView()}
 
 /* ---------- form ---------- */
 function setRes(r){res=r;[...$('iRes').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r))}
@@ -571,7 +661,7 @@ function thumbs(){
 }
 function favThumbs(){
   $('favs').innerHTML=favs.map((f,i)=>`<div${f.busy?' class="busy"':''}><img ${f.url?`src="${f.url}"`:`data-small="1" data-src="${esc(f.ref)}"`} alt="お気に入りの写真${i+1}">
-    <button type="button" class="star" data-fc="${i}" aria-pressed="${i===coverI}" aria-label="表紙にする">★</button><button type="button" data-fr="${i}" aria-label="外す">×</button>${i===coverI?'<span class="cvtag">表紙</span>':''}</div>`).join('');
+    <button type="button" class="star" data-fc="${i}" aria-pressed="${i===coverI}" aria-label="表紙にする">★</button><button type="button" data-fr="${i}" aria-label="外す">×</button>${i===coverI?'<span class="cvtag">表紙</span><button type="button" class="crop" data-fcrop="1" aria-label="表紙の画角を調整">画角</button>':''}</div>`).join('');
   hydratePhotos()}
 function openForm(m,focusShot){
   editId=m?m.id:null;$('dT').textContent=m?'記録を編集':'試合を記録';
@@ -580,7 +670,7 @@ function openForm(m,focusShot){
   if(!m)$('iDate').value=new Date(Date.now()+9*36e5).toISOString().slice(0,10);
   $('iOff').checked=m?!!m.official:true;setRes(m?m.result:'W');
   $('more').open=!!(m&&(m.homeLineup||m.homeShape||m.homeScorers));
-  favs.forEach(f=>f.url&&URL.revokeObjectURL(f.url));favs=(m&&m.favs||[]).map(ref=>({ref}));coverI=m&&m.cover?favs.findIndex(f=>f.ref===m.cover):-1;
+  favs.forEach(f=>f.url&&URL.revokeObjectURL(f.url));favs=(m&&m.favs||[]).map(ref=>({ref}));coverI=m&&m.cover?favs.findIndex(f=>f.ref===m.cover):-1;coverCrop=m&&m.coverCrop||null;
   if(m&&m.cover&&coverI<0){favs.unshift({ref:m.cover});coverI=0}
   jobs=[];thumbs();favThumbs();readerUI();
   $('ov').classList.add('on');$('ov').scrollTop=0;
@@ -590,7 +680,7 @@ function openForm(m,focusShot){
 const closeForm=()=>{$('ov').classList.remove('on');pend.forEach(p=>URL.revokeObjectURL(p.url));pend=[];favs.forEach(f=>f.url&&URL.revokeObjectURL(f.url));favs=[];$('bAdd').focus()};
 $('bAdd').onclick=()=>openForm();$('bCancel').onclick=closeForm;
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeForm()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('lb').classList.contains('on'))return closeLb();if($('ov').classList.contains('on'))closeForm()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('cropOv').classList.contains('on'))return closeCrop();if($('lb').classList.contains('on'))return closeLb();if($('ov').classList.contains('on'))closeForm()});
 $('iRes').onclick=e=>{const b=e.target.closest('button');if(b)setRes(b.dataset.r)};
 $('iHs').oninput=$('iAs').oninput=autoRes;
 $('iComp').onchange=()=>{if(/親善|プレシーズン|friendly/i.test($('iComp').value))$('iOff').checked=false};
@@ -644,9 +734,10 @@ document.addEventListener('paste',e=>{
   const fs=clipFiles(e);if(fs.length){e.preventDefault();addFiles(lastK,fs)}});
 $('iFav').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFiles('fav',fs)};
 $('favs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.fc!==undefined)coverI=+b.dataset.fc;
+  if(b.dataset.fcrop){const f=favs[coverI];if(!f)return;(f.url?Promise.resolve(f.url):S.photoUrl(f.ref,true)).then(u=>openCrop(u,coverCrop,c=>{coverCrop=c;toast('画角を設定しました。「保存」で確定します')}));return}
+  if(b.dataset.fc!==undefined&&+b.dataset.fc!==coverI){coverI=+b.dataset.fc;coverCrop=null}
   if(b.dataset.fr!==undefined){const i=+b.dataset.fr,f=favs[i];if(f.url)URL.revokeObjectURL(f.url);favs.splice(i,1);
-    if(coverI===i)coverI=favs.length?0:-1;else if(coverI>i)coverI--}
+    if(coverI===i){coverI=favs.length?0:-1;coverCrop=null}else if(coverI>i)coverI--}
   favThumbs()};
 $('thumbs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.rm!==undefined){URL.revokeObjectURL(pend[+b.dataset.rm].url);pend.splice(+b.dataset.rm,1)}
@@ -679,11 +770,60 @@ $('form').onsubmit=async e=>{
       home:$('iHome').value.trim(),away:$('iAway').value.trim(),hs:+$('iHs').value,as:+$('iAs').value,hpk:num($('iHpk').value),apk:num($('iApk').value),
       result:res,official:$('iOff').checked,memo:$('iMemo').value.trim(),
       homeScorers:$('iHsc').value.trim(),awayScorers:$('iAsc').value.trim(),homeLineup:$('iHl').value.trim(),awayLineup:$('iAl').value.trim(),
-      homeForm:$('iHf').value.trim(),awayForm:$('iAf').value.trim(),homeShape:$('iHsh').value.trim(),awayShape:$('iAsh').value.trim(),shapeNote:$('iShn').value.trim(),photos,favs:favRefs,cover:coverI>=0?favRefs[coverI]||'':''};
+      homeForm:$('iHf').value.trim(),awayForm:$('iAf').value.trim(),homeShape:$('iHsh').value.trim(),awayShape:$('iAsh').value.trim(),shapeNote:$('iShn').value.trim(),photos,favs:favRefs,cover:coverI>=0?favRefs[coverI]||'':'',coverCrop:coverI>=0?coverCrop:null};
     await S.save(m);open.add(m.id);closeForm();toast(old?'更新しました':'記録しました');
   }catch(err){toast('保存できませんでした：'+((err&&err.message)||'編集権限を確認してください'))}
   finally{sv.disabled=false;sv.textContent='保存'}
 };
+
+/* ---------- competition picker: leagues, then cups, then national team & other ---------- */
+function compSug(){
+  const q=$('iComp').value.trim().toLowerCase(),used=[...new Set(M.map(m=>m.comp).filter(c=>c&&!COMPS.includes(c)))];
+  const groups=[...COMP_GROUPS,['これまでに使った大会',used]].map(([h,l])=>[h,l.filter(c=>!q||c.toLowerCase().includes(q)||logoKey(c)&&logoKey(c)===logoKey(q))]).filter(g=>g[1].length);
+  const box=$('compSug');
+  box.innerHTML=groups.map(([h,l])=>`<div class="gh">${esc(h)}</div>`+l.map(c=>`<button type="button" class="cp" data-comp="${esc(c)}"><span>${logoImg(c)}</span><span>${esc(c)}</span></button>`).join('')).join('')||
+    '<p class="note">候補にない大会です。このまま入力して保存できます。</p>';
+  box.hidden=false}
+$('iComp').addEventListener('focus',compSug);$('iComp').addEventListener('input',compSug);
+$('iComp').addEventListener('keydown',e=>{if(e.key==='Escape'){$('compSug').hidden=true}
+  if(e.key==='Enter'){const f=$('compSug').querySelector('[data-comp]');if(f&&!$('compSug').hidden){e.preventDefault();f.click()}}});
+$('compSug').addEventListener('mousedown',e=>{if(e.target.closest('[data-comp]'))e.preventDefault()});
+$('compSug').addEventListener('click',e=>{const b=e.target.closest('[data-comp]');if(!b)return;$('iComp').value=b.dataset.comp;$('compSug').hidden=true;
+  $('iComp').dispatchEvent(new Event('change'));$('iRound').focus()});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.cpick'))$('compSug').hidden=true});
+
+/* ---------- cover framing: only 4 numbers are stored (focus x/y, zoom, photo aspect); no new image is made ---------- */
+const CA=16/9;
+function cropBox(c){let W,H;if(c.r>CA){H=100;W=c.r/CA*100}else{W=100;H=CA/c.r*100}W*=c.z;H*=c.z;return {W,H,L:-(W-100)*c.fx,T:-(H-100)*c.fy}}
+function cropStyle(c){const b=cropBox(c);return `width:${b.W.toFixed(2)}%;height:${b.H.toFixed(2)}%;left:${b.L.toFixed(2)}%;top:${b.T.toFixed(2)}%`}
+let CR=null;
+function openCrop(src,crop,done){
+  if(!src)return toast('写真を読み込めませんでした');
+  const img=$('cImg');CR={done,c:crop&&crop.r?{...crop}:null,ptr:new Map()};
+  const go=()=>{const r=img.naturalWidth/img.naturalHeight||CA;if(!CR.c||Math.abs(CR.c.r-r)>.01)CR.c={fx:.5,fy:.5,z:1,r};CR.c.r=r;drawCrop()};
+  img.onload=go;img.src=src;if(img.complete&&img.naturalWidth)go();
+  $('cropOv').classList.add('on');setTimeout(()=>$('cOk').focus(),30)}
+function drawCrop(){const c=CR.c;c.z=Math.max(1,Math.min(4,c.z));c.fx=Math.max(0,Math.min(1,c.fx));c.fy=Math.max(0,Math.min(1,c.fy));
+  $('cImg').style.cssText=cropStyle(c);$('cZoom').value=c.z}
+const closeCrop=()=>{$('cropOv').classList.remove('on');CR=null};
+$('cCancel').onclick=closeCrop;$('cropOv').addEventListener('click',e=>{if(e.target.id==='cropOv')closeCrop()});
+$('cReset').onclick=()=>{if(!CR||!CR.c)return;Object.assign(CR.c,{fx:.5,fy:.5,z:1});drawCrop()};
+$('cOk').onclick=()=>{if(!CR||!CR.c)return;const c={fx:+CR.c.fx.toFixed(4),fy:+CR.c.fy.toFixed(4),z:+CR.c.z.toFixed(3),r:+CR.c.r.toFixed(4)},d=CR.done;closeCrop();d(c)};
+$('cZoom').oninput=e=>{if(CR&&CR.c){CR.c.z=+e.target.value;drawCrop()}};
+function panBy(dx,dy){const box=$('cBox').getBoundingClientRect(),b=cropBox(CR.c),ox=(b.W-100)/100*box.width,oy=(b.H-100)/100*box.height;
+  if(ox>0)CR.c.fx-=dx/ox;if(oy>0)CR.c.fy-=dy/oy;drawCrop()}
+$('cBox').addEventListener('pointerdown',e=>{if(!CR||!CR.c)return;e.preventDefault();try{$('cBox').setPointerCapture(e.pointerId)}catch(err){}
+  CR.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(CR.ptr.size===2){const [a,b]=[...CR.ptr.values()];CR.d0=Math.hypot(a.x-b.x,a.y-b.y);CR.z0=CR.c.z}});
+$('cBox').addEventListener('pointermove',e=>{if(!CR||!CR.c||!CR.ptr.has(e.pointerId))return;const p=CR.ptr.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;
+  CR.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(CR.ptr.size===1)panBy(dx,dy);
+  else if(CR.ptr.size===2&&CR.d0){const [a,b]=[...CR.ptr.values()];CR.c.z=CR.z0*Math.hypot(a.x-b.x,a.y-b.y)/CR.d0;panBy(dx/2,dy/2)}});
+const upC=e=>{if(!CR)return;CR.ptr.delete(e.pointerId);if(CR.ptr.size<2)CR.d0=0};
+$('cBox').addEventListener('pointerup',upC);$('cBox').addEventListener('pointercancel',upC);
+$('cBox').addEventListener('wheel',e=>{if(!CR||!CR.c)return;e.preventDefault();CR.c.z*=e.deltaY<0?1.08:1/1.08;drawCrop()},{passive:false});
+$('cBox').tabIndex=0;$('cBox').setAttribute('aria-label','矢印キーで位置、＋−で拡大');
+$('cBox').addEventListener('keydown',e=>{if(!CR||!CR.c)return;const k={ArrowLeft:[20,0],ArrowRight:[-20,0],ArrowUp:[0,20],ArrowDown:[0,-20]}[e.key];
+  if(k){e.preventDefault();panBy(k[0],k[1])}if(e.key==='+'||e.key==='='){CR.c.z*=1.1;drawCrop()}if(e.key==='-'){CR.c.z/=1.1;drawCrop()}});
 
 /* ---------- list events ---------- */
 $('list').addEventListener('click',async e=>{
@@ -692,6 +832,7 @@ $('list').addEventListener('click',async e=>{
   if(a){const m=M.find(x=>x.id===id);
     if(a.dataset.a==='edit')openForm(m);
     if(a.dataset.a==='shot')openForm(m,true);
+    if(a.dataset.a==='crop'){const u=await S.photoUrl(m.cover,true);openCrop(u,m.coverCrop,async c=>{try{await S.save({...m,coverCrop:c});toast('表紙の画角を保存しました')}catch(err){toast('保存できませんでした')}})}
     if(a.dataset.a==='del'){if(a.dataset.c){try{await S.del(id);toast('削除しました')}catch(err){toast('削除できませんでした')}}else{a.dataset.c=1;a.textContent='もう一度押すと削除';setTimeout(()=>{if(a.isConnected){delete a.dataset.c;a.textContent='削除'}},3000)}}
     return}
   if(e.target.closest('.det'))return;
@@ -723,10 +864,10 @@ $('lbX').onclick=closeLb;$('lb').onclick=e=>{if(e.target.id==='lb')closeLb()};
 function scope(o){offOnly=o;$('sAll').setAttribute('aria-pressed',!o);$('sOff').setAttribute('aria-pressed',o);render()}
 $('sAll').onclick=()=>scope(false);$('sOff').onclick=()=>scope(true);
 function tab(v){view=v;$('tList').setAttribute('aria-selected',v==='list');$('tStat').setAttribute('aria-selected',v==='stat');
-  $('vList').hidden=v!=='list';$('vStat').hidden=v!=='stat';if(v==='stat')stats();
+  $('vList').hidden=v!=='list';$('vStat').hidden=v!=='stat';if(v==='stat')statsView();
   const h='#'+(v==='stat'?'stats':'matches');if(location.hash!==h)try{history.replaceState(null,'',h)}catch(e){}}
 $('tList').onclick=()=>tab('list');$('tStat').onclick=()=>tab('stat');
-if(location.hash==='#stats')tab('stat');
+
 
 /* ---------- stats panel actions ---------- */
 $('stats').addEventListener('click',async e=>{
@@ -734,9 +875,9 @@ $('stats').addEventListener('click',async e=>{
   if(id==='kSave'){const v=$('kIn').value.trim();if(!v)return toast('キーを貼り付けてください');try{localStorage.setItem(LSK,v)}catch(err){}stats();readerUI();toast('キーを保存しました')}
   if(id==='kDel'){try{localStorage.removeItem(LSK)}catch(err){}stats();readerUI();toast('キーを削除しました')}
   if(id==='bBak'){
-    const name='観戦ノート-'+new Date(Date.now()+9*36e5).toISOString().slice(0,10)+'.json';
+    const name='Football現地観戦記録-'+new Date(Date.now()+9*36e5).toISOString().slice(0,10)+'.json';
     const photos={};for(const m of M)for(const p of [...(m.photos||[]),...(m.favs||[])])for(const k of String(p).split('~')){try{const b=await idbDo('readonly',st=>st.get(k));if(b)photos[k]=await dataURL(b)}catch(err){}}
-    const file=new File([JSON.stringify({app:'kansen-note',saved:new Date().toISOString(),matches:M,photos})],name,{type:'application/json'});
+    const file=new File([JSON.stringify({app:'kansen-note',saved:new Date().toISOString(),matches:M,photos,meta:META})],name,{type:'application/json'});
     try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(err){if(err&&err.name==='AbortError')return}
     const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('保存しました');
   }
@@ -759,12 +900,190 @@ $('stats').addEventListener('change',async e=>{
   if(e.target.id!=='fBak'||!e.target.files[0])return;
   try{const d=JSON.parse(await e.target.files[0].text());const arr=Array.isArray(d)?d:d.matches;if(!Array.isArray(arr))throw 0;
     for(const [k,v] of Object.entries(d.photos||{})){const b=await (await fetch(v)).blob();await idbDo('readwrite',st=>st.put(b,k))}
+    if(d.meta){META=normMeta(d.meta);LOCAL.saveMeta(META)}
     M=arr.filter(m=>m&&m.id&&m.date);LOCAL.persist();render();toast(M.length+' 試合を復元しました')}catch(err){toast('バックアップファイルを読み込めませんでした')}
   e.target.value='';
 });
 
+/* ---------- players & rankings (built only when one of these tabs is opened) ---------- */
+let META={fav100:[],pos:{FW:[],MF:[],DF:[],GK:[]},yomi:{}},sview='sum',mver=0,pidx=null,pidxVer=-1,metaTimer=null;
+const POS=['FW','MF','DF','GK'],PJ={FW:'FW',MF:'MF',DF:'DF',GK:'GK'};
+function normMeta(o){o=o||{};const p=o.pos||{};return {fav100:Array.isArray(o.fav100)?o.fav100.slice(0,100):[],pos:{FW:(p.FW||[]).slice(0,10),MF:(p.MF||[]).slice(0,10),DF:(p.DF||[]).slice(0,10),GK:(p.GK||[]).slice(0,10)},yomi:o.yomi&&typeof o.yomi==='object'?o.yomi:{}}}
+function setMeta(o){const n=normMeta(o);if(JSON.stringify(n)===JSON.stringify(META))return;META=n;if(view==='stat'&&sview!=='sum'&&!dragging)statsView()}
+function saveMeta(){clearTimeout(metaTimer);metaTimer=setTimeout(()=>{S.saveMeta(META).catch(()=>toast('ランキングを保存できませんでした'))},400)}
+const pkey=n=>String(n||'').replace(/[\s・･. 　＝=]/g,'').toLowerCase();
+
+/* reading of the family name: built-in readings for kanji surnames (longest match), the family part for katakana names */
+const SURN={"三笘":"みとま","上田":"うえだ","中山":"なかやま","中島":"なかじま","中村":"なかむら","中野":"なかの","久保":"くぼ","井手口":"いでぐち","伊東":"いとう","伊藤":"いとう","佐々木":"ささき","前川":"まえかわ","前田":"まえだ","加藤":"かとう","南野":"みなみの","堂安":"どうあん","塩谷":"しおたに","大内":"おおうち","大迫":"おおさこ","守田":"もりた","小原":"こはら","小松":"こまつ","小林":"こばやし","山崎":"やまさき","山川":"やまかわ","川村":"かわむら","川辺":"かわべ","広瀬":"ひろせ","志知":"しち","新井":"あらい","旗手":"はたて","日高":"ひだか","木下":"きのした","東":"ひがし","松本":"まつもと","板倉":"いたくら","権田":"ごんだ","武藤":"むとう","永戸":"ながと","浅野":"あさの","満田":"みつた","濱崎":"はまさき","瀬古":"せこ","田中":"たなか","町野":"まちの","茶島":"ちゃじま","荒木":"あらき","菅原":"すがわら","菅":"すが","谷":"たに","越道":"こしみち","遠藤":"えんどう","郷家":"ごうけ","酒井":"さかい","野口":"のぐち","鈴木":"すずき","鍬先":"くわさき","鎌田":"かまだ","高井":"たかい","鮎川":"あゆかわ","青山":"あおやま","森保":"もりやす","森島":"もりしま","佐藤":"さとう","高橋":"たかはし","渡辺":"わたなべ","山本":"やまもと","山口":"やまぐち","山田":"やまだ","小川":"おがわ","吉田":"よしだ","斎藤":"さいとう","清水":"しみず","森":"もり","林":"はやし","池田":"いけだ","橋本":"はしもと","石川":"いしかわ","長友":"ながとも","冨安":"とみやす","細谷":"ほそや","藤田":"ふじた","柏":"かしわ","川崎":"かわさき","西川":"にしかわ","野津田":"のつだ","住吉":"すみよし","今村":"いまむら","岡村":"おかむら","藤井":"ふじい","井上":"いのうえ","木村":"きむら","松尾":"まつお","福田":"ふくだ","宇佐美":"うさみ","東口":"ひがしぐち","一森":"いちもり","倉田":"くらた","宮本":"みやもと","昌子":"しょうじ","遠野":"とおの","西村":"にしむら","森重":"もりしげ","川口":"かわぐち","中澤":"なかざわ","本田":"ほんだ","香川":"かがわ","岡崎":"おかざき","内田":"うちだ","大谷":"おおたに","安部":"あべ","阿部":"あべ","相馬":"そうま","古橋":"ふるはし","町田":"まちだ","毎熊":"まいくま","渡邊":"わたなべ","関根":"せきね","望月":"もちづき","小池":"こいけ","藤本":"ふじもと","橋岡":"はしおか","森下":"もりした","原口":"はらぐち","原":"はら","畠中":"はたなか","喜田":"きだ","大橋":"おおはし","野上":"のがみ","柴崎":"しばさき","青木":"あおき","皆川":"みながわ","千葉":"ちば","水本":"みずもと","森崎":"もりさき","駒井":"こまい","柏木":"かしわぎ","槙野":"まきの","青嶋":"あおしま"};
+const PARTICLE=/^(ファン|フォン|デ|ディ|ダ|ドス|ダス|デル|ル|ラ|マック|マク|ヴァン|ヴァン|ファンデル|ファン・デル|エル|アル|ベン|オ|サン|セント|ド)$/;
+const KEY_OVR={"トレントアレクサンダーアーノルド":"あれくさんだーあーのるど","キアナンデューズバリーホール":"でゅーずばりーほーる","イシサミュエルズスミス":"さみゅえるずすみす","キムジュソン":"きむじゅそん","ンドカボニフェイス":"んどかぼにふぇいす","ジャーメイン良":"じゃーめいん"};
+const kata2hira=s=>String(s).replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/ヴ/g,'ゔ');
+function reading(name){
+  const k=pkey(name);if(META.yomi[k])return {r:kata2hira(META.yomi[k]),src:'user'};
+  if(KEY_OVR[k])return {r:KEY_OVR[k],src:'auto'};
+  const n=String(name).trim();
+  if(/^[一-鿿々]/.test(n)){for(let L=Math.min(3,n.length);L>=1;L--){const s=SURN[n.slice(0,L)];if(s)return {r:s,src:'auto'}}return {r:'',src:'none'}}
+  if(/^[A-Za-z]/.test(n)){const w=n.split(/\s+/);return {r:'',latin:(w[w.length-1]||n).replace(/^[A-Z]\.\s*/,''),src:'auto'}}
+  if(/^[゠-ヿ]/.test(n)){
+    const head=n.match(/^[゠-ヿー]+/)[0];
+    if(head.length<n.length&&/[一-鿿]/.test(n))return {r:kata2hira(head),src:'auto'};
+    const parts=n.split(/[\s・･ 　＝=]+/).filter(Boolean);
+    if(parts.length===1)return {r:kata2hira(parts[0]),src:'auto'};
+    let i=parts.length-1;while(i>1&&PARTICLE.test(parts[i-1]))i--;
+    return {r:kata2hira(parts.slice(i).join('')),src:'auto'}}
+  if(/^[぀-ゟ]/.test(n))return {r:n,src:'auto'};
+  return {r:'',src:'none'}}
+const SMALL={'ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お','っ':'つ','ゃ':'や','ゅ':'ゆ','ょ':'よ','ゎ':'わ','ゔ':'う'};
+const ROWS=[['あ','あいうえお'],['か','かきくけこ'],['さ','さしすせそ'],['た','たちつてと'],['な','なにぬねの'],['は','はひふへほ'],['ま','まみむめも'],['や','やゆよ'],['ら','らりるれろ'],['わ','わをん']];
+function letterOf(r){let c=(r||'')[0]||'';c=SMALL[c]||c.normalize('NFD').replace(/[゙゚]/g,'').normalize('NFC');return c}
+function rowOf(c){for(const [h,s] of ROWS)if(s.includes(c))return h;return ''}
+
+/* player index from all line-ups and scorer lists */
+function buildIndex(){
+  if(pidx&&pidxVer===mver)return pidx;
+  const P=new Map(),sub=/→\s*(?:(GK|DF|MF|FW)\s*)?(\d{1,3})\s*(.+?)\s*\)?\s*$/;
+  const get=(name,team,date)=>{const k=pkey(name);if(!k)return null;let p=P.get(k);
+    if(!p){p={k,name,teams:{},pos:{},apps:new Set(),goals:0,games:[]};P.set(k,p)}
+    if(date>=(p.last||'')){p.last=date;p.name=name;p.team=team}p.teams[team]=1;return p};
+  for(const m of sorted()){
+    for(const side of ['home','away']){
+      const team=m[side],seen=new Set(),gl={},sc={};let sect='';
+      for(let l of String(m[side+'Lineup']||'').split(/\n/)){l=l.trim();if(!l)continue;
+        if(HEAD.test(l)){sect=l;continue}
+        let pos='',no='',name='',on=false,g=0;
+        if(l.startsWith('(')){const x=l.match(sub);if(!x)continue;pos=x[1]||'';no=x[2];name=x[3];on=true}
+        else{const x=parseLine(l);if(!x)continue;pos=x.pos;no=x.no;name=x.name;g=x.g;on=!!x.on}
+        name=name.replace(/\s*\)$/,'').trim();if(!name)continue;
+        const p=get(name,team,m.date);if(!p)continue;
+        if(pos)p.pos[pos]=(p.pos[pos]||0)+1;
+        if(!seen.has(p.k)){seen.add(p.k);p.apps.add(m.id);p.games.push({id:m.id,date:m.date,vs:side==='home'?m.away:m.home,team,role:on?'途中出場':/控え|サブ|SUBS/i.test(sect)?'ベンチ':/出場停止|ベンチ外/.test(sect)?sect:'先発'})}
+        if(g)gl[p.k]=(gl[p.k]||0)+g}
+      for(const l of String(m[side+'Scorers']||'').split(/\n/)){const n=l.replace(/[（(].*$/,'').trim();if(!n)continue;
+        const p=get(n,team,m.date);if(!p)continue;
+        if(!seen.has(p.k)){seen.add(p.k);p.apps.add(m.id);p.games.push({id:m.id,date:m.date,vs:side==='home'?m.away:m.home,team,role:'得点'})}
+        sc[p.k]=(sc[p.k]||0)+1}
+      for(const k of new Set([...Object.keys(gl),...Object.keys(sc)])){const p=P.get(k);if(p)p.goals+=Math.max(gl[k]||0,sc[k]||0)}
+    }}
+  const fixed=new Map();
+  for(const p of P.values()){
+    let best='',bc=0;for(const [k,c] of Object.entries(p.pos))if(c>bc){best=k;bc=c}p.mainPos=best;
+    const y=reading(p.name);p.r=y.r;p.src=y.src;p.latin=y.latin||'';
+    p.letter=p.latin?'英':(p.r?letterOf(p.r):'？');p.row=p.latin?'英':(p.r?rowOf(p.letter)||'？':'？');
+    p.grp=p.latin?1:p.r?0:2;p.sort=(p.latin?p.latin.toLowerCase():p.r||p.name)+'\u0000'+p.name;
+    fixed.set(p.k,p)}
+  pidx=fixed;pidxVer=mver;return pidx}
+const cmpP=(a,b)=>a.grp-b.grp||a.sort.localeCompare(b.sort,'ja');
+const pinfo=n=>buildIndex().get(pkey(n));
+
+/* ---------- views ---------- */
+function statsView(){
+  document.querySelectorAll('#ssub button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===sview));
+  $('stats').hidden=sview!=='sum';$('pview').hidden=sview==='sum';
+  if(sview==='sum'){stats();return}
+  if(sview==='list')playerList();else if(sview==='fav')favView();else posView()}
+function rankBadges(p){const b=[];const i=META.fav100.findIndex(n=>pkey(n)===p.k);if(i>=0)b.push(`<span class="rk">★${i+1}位</span>`);
+  for(const q of POS){const j=META.pos[q].findIndex(n=>pkey(n)===p.k);if(j>=0)b.push(`<span class="rk">${q} ${j+1}位</span>`)}return b.join('')}
+function playerList(){
+  const idx=[...buildIndex().values()],q=($('pq')&&$('pq').value||'').trim().toLowerCase();
+  const groups={};for(const p of idx){(groups[p.row]=groups[p.row]||[]).push(p)}
+  const order=[...ROWS.map(r=>r[0]),'英','？'].filter(r=>groups[r]);
+  const keepQ=q;
+  $('pview').innerHTML=`<div class="panel">
+    <h3>選手一覧（50音順）<span class="num" style="font-weight:500;color:var(--mute);font-size:14px"> ${idx.length}人</span></h3>
+    <p class="note" style="padding-top:0">日本人は苗字、外国人はファミリーネームの読みで並べています。★でお気に入り100に、＋FWなどでポジション別に追加できます。</p>
+    <input class="key-in" id="pq" type="search" placeholder="選手名・チームで検索" aria-label="選手を検索" value="${esc(keepQ)}">
+    <nav class="kana" aria-label="行へ移動">${order.map(r=>`<a href="#k-${encodeURIComponent(r)}" data-row="${esc(r)}">${esc(r==='？'?'読み未登録':r==='英'?'A-Z':r)}</a>`).join('')}</nav>
+    <div id="plist">${q?pRows(idx.filter(p=>(p.name+' '+Object.keys(p.teams).join(' ')+' '+p.r).toLowerCase().includes(q)).sort((a,b)=>cmpP(a,b))):
+      order.map(r=>`<details class="krow" id="k-${encodeURIComponent(r)}" data-row="${esc(r)}"${r===order[0]?' open':''}><summary>${esc(r==='？'?'読み未登録':r==='英'?'A-Z':r+'行')} <span class="num">${groups[r].length}</span></summary><div class="krows">${r===order[0]?pRows(groups[r].sort((a,b)=>cmpP(a,b)),true):''}</div></details>`).join('')}</div></div>`;
+}
+function pRows(list,letters){let last='';
+  return list.map(p=>{const h=letters&&p.letter!==last?`<div class="kl">${esc(p.letter)}</div>`:'';last=p.letter;
+    const pos=p.mainPos;
+    return h+`<div class="pl" data-k="${esc(p.k)}"><span class="pp">${esc(pos||'—')}</span>
+      <span class="pn"><b>${esc(p.name)}</b><small>${esc(p.team||'')}${p.src==='none'?' ・<button type="button" class="lnk" data-yomi="${esc(p.k)}">読みを入力</button>':''}${rankBadges(p)}</small></span>
+      <span class="ps num">${p.apps.size}試合${p.goals?` ⚽${p.goals}`:''}</span>
+      <span class="pa"><button type="button" class="mini" data-add="fav" data-n="${esc(p.name)}" aria-label="${esc(p.name)}をお気に入り100に追加">★</button><button type="button" class="mini" data-add="${esc(pos||'pick')}" data-n="${esc(p.name)}" aria-label="${esc(p.name)}をポジション別に追加">＋${esc(pos||'位置')}</button></span></div>`}).join('')||'<p class="note">該当する選手がいません</p>'}
+
+function rankHTML(id,arr,max,title,hint){
+  return `<div class="panel rank" data-list="${esc(id)}"><h3>${esc(title)} <span class="num" style="font-weight:500;color:var(--mute);font-size:14px">${arr.length}/${max}</span></h3>
+    ${hint?`<p class="note" style="padding-top:0">${hint}</p>`:''}
+    <div class="rtool"><input class="key-in" type="search" autocomplete="off" data-in="${esc(id)}" placeholder="${arr.length>=max?'いっぱいです（外すと追加できます）':'選手一覧から探す（名前・チーム）'}" aria-label="${esc(title)}に追加する選手を探す"${arr.length>=max?' disabled':''}>
+      <div class="sug" data-sug="${esc(id)}" hidden></div></div>
+    <ol class="rl">${arr.map((n,i)=>{const p=pinfo(n);return `<li data-i="${i}"><button type="button" class="hd" aria-label="ドラッグで並べ替え">≡</button>
+      <button type="button" class="rn num" data-rn="${i}" aria-label="順位を変更">${i+1}</button>
+      <span class="pn"><b>${esc(n)}</b><small>${esc(p?((p.mainPos?p.mainPos+' ・ ':'')+(p.team||'')):'')}</small></span>
+      <span class="rb"><button type="button" class="mini" data-mv="-1" aria-label="上へ"${i===0?' disabled':''}>▲</button><button type="button" class="mini" data-mv="1" aria-label="下へ"${i===arr.length-1?' disabled':''}>▼</button><button type="button" class="mini del" data-rm="1" aria-label="外す">×</button></span></li>`}).join('')}</ol>
+    ${arr.length?'':'<p class="note">まだ選手がいません。上の欄をタップして選ぶか、選手一覧の★・＋から追加できます。</p>'}</div>`}
+/* candidates come only from the player list (players in watched matches) */
+function renderSug(id,q){
+  const box=document.querySelector(`[data-sug="${id}"]`);if(!box)return;q=String(q||'').trim().toLowerCase();
+  const inList=new Set(listOf(id).map(pkey));let c=[...buildIndex().values()].filter(p=>!inList.has(p.k));
+  if(q)c=c.filter(p=>(p.name+' '+Object.keys(p.teams).join(' ')+' '+p.r+' '+(p.mainPos||'')).toLowerCase().includes(q));
+  else if(id!=='fav')c=c.filter(p=>p.mainPos===id);
+  c.sort((a,b)=>(id!=='fav'?(a.mainPos===id?0:1)-(b.mainPos===id?0:1):0)||cmpP(a,b));
+  const n=c.length;c=c.slice(0,60);
+  box.innerHTML=(c.length?c.map(p=>`<button type="button" data-pick="${esc(p.k)}"><span class="pp">${esc(p.mainPos||'—')}</span><span class="pn"><b>${esc(p.name)}</b><small>${esc(p.team||'')} ・ ${p.apps.size}試合${p.goals?' ⚽'+p.goals:''}</small></span><span class="plus">＋</span></button>`).join(''):
+    `<p class="note">${q?'選手一覧に該当する選手がいません':'このポジションの選手が見つかりません。名前で検索してください'}</p>`)+(n>60?`<p class="note">ほか${n-60}人。名前で絞り込んでください</p>`:'');
+  box.hidden=false}
+function dl(){const idx=[...buildIndex().values()].sort((a,b)=>cmpP(a,b));return `<datalist id="plDL">${idx.map(p=>`<option value="${esc(p.name)}">${esc((p.mainPos||'')+' '+(p.team||''))}</option>`).join('')}</datalist>`}
+function favView(){$('pview').innerHTML=rankHTML('fav',META.fav100,100,'お気に入り選手100','≡をドラッグするか ▲▼ で並べ替え。順位の数字をタップすると、好きな順位へ直接移動できます。')}
+function posView(){$('pview').innerHTML=`<div class="grid2" style="padding:0 0 60px">${POS.map(q=>rankHTML(q,META.pos[q],10,`${q} お気に入り10`,'')).join('')}</div>`}
+const listOf=id=>id==='fav'?META.fav100:META.pos[id];
+const maxOf=id=>id==='fav'?100:10;
+function addTo(id,name){name=String(name||'').trim();if(!name)return false;const a=listOf(id);
+  const pi=pinfo(name);if(!pi){toast('選手一覧にいる選手だけ追加できます');return false}name=pi.name;
+  if(a.some(n=>pkey(n)===pkey(name))){toast(`${name} はすでに入っています`);return false}
+  if(a.length>=maxOf(id)){toast(`${id==='fav'?'お気に入り100':id+' お気に入り10'}はいっぱいです`);return false}
+  a.push(name);saveMeta();toast(`${name} を${id==='fav'?'お気に入り100':id+' お気に入り10'}の${a.length}位に追加しました`);return true}
+function moveIn(id,from,to){const a=listOf(id);to=Math.max(0,Math.min(a.length-1,to));if(from===to)return;const [x]=a.splice(from,1);a.splice(to,0,x);saveMeta()}
+
+/* events for the player views (one delegated set, so nothing piles up) */
+let dragging=null;
+$('ssub').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sview=b.dataset.s;statsView();try{localStorage.setItem('kansen-sview',sview)}catch(err){}});
+$('pview').addEventListener('focusin',e=>{const id=e.target.dataset&&e.target.dataset.in;if(id)renderSug(id,e.target.value)});
+$('pview').addEventListener('input',e=>{const id=e.target.dataset&&e.target.dataset.in;if(id){renderSug(id,e.target.value);return}
+  if(e.target.id==='pq'){clearTimeout(playerList.t);playerList.t=setTimeout(()=>{const pos=e.target.selectionStart;playerList();const n=$('pq');n.focus();try{n.setSelectionRange(pos,pos)}catch(err){}},180)}});
+$('pview').addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('krow')||!d.open)return;const box=d.querySelector('.krows');if(box.childElementCount)return;
+  const r=d.dataset.row;box.innerHTML=pRows([...buildIndex().values()].filter(p=>p.row===r).sort((a,b)=>cmpP(a,b)),true)},true);
+$('pview').addEventListener('keydown',e=>{if(e.target.dataset.in){const id=e.target.dataset.in;
+    if(e.key==='Escape'){const b=document.querySelector(`[data-sug="${id}"]`);if(b)b.hidden=true}
+    if(e.key==='Enter'){e.preventDefault();const f=document.querySelector(`[data-sug="${id}"] [data-pick]`);if(f)f.click();else toast('選手一覧に該当する選手がいません')}}
+  if(e.target.classList.contains('rin')&&(e.key==='Enter'||e.key==='Escape')){e.preventDefault();e.target.blur()}});
+$('pview').addEventListener('focusout',e=>{const t=e.target;if(!t.classList.contains('rin'))return;const li=t.closest('li'),id=t.closest('.rank').dataset.list;
+  const v=parseInt(t.value,10);if(v>0)moveIn(id,+li.dataset.i,v-1);statsView()});
+$('pview').addEventListener('click',e=>{
+  const kn=e.target.closest('.kana a');if(kn){e.preventDefault();const d=document.getElementById(kn.getAttribute('href').slice(1));if(d){d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'})}return}
+  const y=e.target.closest('[data-yomi]');if(y){const k=y.dataset.yomi;const sp=document.createElement('span');sp.className='yin';
+    sp.innerHTML=`<input class="key-in" placeholder="苗字の読み（ひらがな）" aria-label="読み"><button type="button" class="ghost">保存</button>`;y.replaceWith(sp);const inp=sp.querySelector('input');inp.focus();
+    sp.querySelector('button').onclick=()=>{const v=inp.value.trim();if(!v)return;META.yomi[k]=v;pidxVer=-1;saveMeta();statsView();toast('読みを保存しました')};return}
+  const ad=e.target.closest('[data-add]');if(ad){let id=ad.dataset.add;const n=ad.dataset.n;
+    if(id==='pick'){const sp=document.createElement('span');sp.className='yin';sp.innerHTML=POS.map(q=>`<button type="button" class="mini" data-add="${q}" data-n="${esc(n)}">${q}</button>`).join('');ad.replaceWith(sp);return}
+    if(addTo(id,n))statsView();return}
+  const pk=e.target.closest('[data-pick]');if(pk){const id=pk.closest('[data-sug]').dataset.sug,p=buildIndex().get(pk.dataset.pick);
+    if(p&&addTo(id,p.name)){statsView();const inp=document.querySelector(`[data-in="${id}"]`);if(inp&&!inp.disabled){inp.focus({preventScroll:true})}}return}
+  const li=e.target.closest('.rl li');if(!li)return;const id=li.closest('.rank').dataset.list,i=+li.dataset.i;
+  const mv=e.target.closest('[data-mv]');if(mv){moveIn(id,i,i+ +mv.dataset.mv);statsView();const nb=document.querySelector(`[data-list="${id}"] li[data-i="${i+ +mv.dataset.mv}"] [data-mv="${mv.dataset.mv}"]`);if(nb&&!nb.disabled)nb.focus();return}
+  if(e.target.closest('[data-rm]')){const rm=e.target.closest('[data-rm]');if(!rm.dataset.c){rm.dataset.c=1;rm.textContent='外す?';setTimeout(()=>{if(rm.isConnected){delete rm.dataset.c;rm.textContent='×'}},2500);return}
+    listOf(id).splice(i,1);saveMeta();statsView();return}
+  const rn=e.target.closest('[data-rn]');if(rn){const inp=document.createElement('input');inp.type='number';inp.min=1;inp.max=listOf(id).length;inp.value=i+1;inp.className='rn rin num';inp.setAttribute('aria-label','新しい順位');inp.inputMode='numeric';rn.replaceWith(inp);inp.focus();inp.select();return}
+});
+$('pview').addEventListener('mousedown',e=>{if(e.target.closest('[data-pick]'))e.preventDefault()});
+document.addEventListener('pointerdown',e=>{if(e.target.closest('.rtool'))return;document.querySelectorAll('.rtool .sug:not([hidden])').forEach(b=>b.hidden=true)});
+/* drag to reorder: the ≡ handle, mouse or finger */
+$('pview').addEventListener('pointerdown',e=>{const h=e.target.closest('.hd');if(!h)return;e.preventDefault();
+  const li=h.closest('li'),ol=li.parentElement,id=li.closest('.rank').dataset.list;
+  dragging={li,ol,id,from:+li.dataset.i,y0:e.clientY};li.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(err){}});
+$('pview').addEventListener('pointermove',e=>{if(!dragging)return;const {li,ol}=dragging;
+  const sibs=[...ol.children].filter(x=>x!==li);let before=null;for(const s of sibs){const r=s.getBoundingClientRect();if(e.clientY<r.top+r.height/2){before=s;break}}
+  if(before!==li.nextSibling)ol.insertBefore(li,before);
+  const r=ol.getBoundingClientRect();if(e.clientY<60)window.scrollBy(0,-12);else if(e.clientY>innerHeight-60)window.scrollBy(0,12)});
+const endDrag=()=>{if(!dragging)return;const {li,ol,id,from}=dragging;dragging=null;li.classList.remove('drag');const to=[...ol.children].indexOf(li);if(to!==from)moveIn(id,from,to);statsView()};
+$('pview').addEventListener('pointerup',endDrag);$('pview').addEventListener('pointercancel',endDrag);
+
 /* ---------- start ---------- */
+try{sview=localStorage.getItem('kansen-sview')||'sum'}catch(e){}
 if(MODE==='claude'&&window.claude&&claude.use){S=claudeStore();S.init()}else{S=LOCAL;LOCAL.init()}
+if(location.hash==='#stats')tab('stat');
 }
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
