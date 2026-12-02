@@ -142,6 +142,9 @@ h4{margin:0 0 6px;font-size:13px;color:var(--mute)}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .thumbs div{position:relative}
 .thumbs img{height:84px;border-radius:6px;display:block}
+.thumbs .busy img{opacity:.55}
+.thumbs .busy::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;border:3px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .thumbs .star{left:-6px;right:auto;background:#fff;color:#b88a00;border:1px solid var(--line)}.thumbs .star[aria-pressed=true]{background:#f5c518;color:#14201a;border-color:#f5c518}
 .thumbs .cvtag{position:absolute;left:4px;bottom:4px;font-size:10px;background:#f5c518;color:#14201a;padding:0 5px;border-radius:4px;font-weight:700}
 .thumbs button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#14201a;color:#fff;font-size:14px;line-height:1}
@@ -308,14 +311,17 @@ const has=v=>v!==null&&v!==undefined&&v!=='';
 /* Photos are re-encoded on the device before saving: long side capped, WebP where the browser can write it
    (JPEG otherwise), plus a light copy for cards and galleries. Refs are "full~thumb" (older refs are a single id). */
 const Q={full:.82,thumb:.74};
+const UA=navigator.userAgent,APPLE=/iP(hone|ad|od)/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)||(/Safari/.test(UA)&&!/Chrome|Chromium|CriOS|FxiOS|Edg|Android/.test(UA));
+/* Safari: <img> decoding (keeps photo orientation, light on memory); others: createImageBitmap */
 async function decode(file){
-  if(window.createImageBitmap){try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){try{return await createImageBitmap(file)}catch(e2){}}}
-  return new Promise((ok,ng)=>{const u=URL.createObjectURL(file),im=new Image();im.decoding='async';
+  if(!APPLE&&window.createImageBitmap){try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}}
+  return new Promise((ok,ng)=>{const u=URL.createObjectURL(file),im=new Image();
     im.onload=()=>{ok(im);setTimeout(()=>URL.revokeObjectURL(u),0)};im.onerror=()=>{URL.revokeObjectURL(u);ng(new Error('画像を開けませんでした'))};im.src=u})}
-let webpOK=null;
-async function encode(c,q){
-  if(webpOK!==false){const b=await new Promise(r=>c.toBlob(r,'image/webp',q));if(b&&b.type==='image/webp'){webpOK=true;return b}webpOK=false}
-  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(!b)throw new Error('画像を変換できませんでした');return b}
+/* WebP only where the browser really writes it (checked once on a 1px canvas, never on a full photo) */
+const webpOK=(()=>{try{const c=document.createElement('canvas');c.width=c.height=1;return c.toDataURL('image/webp').startsWith('data:image/webp')}catch(e){return false}})();
+async function encode(c,q){const t=webpOK?'image/webp':'image/jpeg';
+  const b=await new Promise(r=>c.toBlob(r,t,q));if(!b)throw new Error('画像を変換できませんでした');return b}
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,ng)=>setTimeout(()=>ng(new Error('timeout')),ms))]);
 async function scaled(img,max,q){
   const w=img.width||img.naturalWidth,h=img.height||img.naturalHeight,r=Math.min(1,max/Math.max(w,h));
   const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h*r));
@@ -511,7 +517,7 @@ function detail(m){
     ${(m.favs||[]).length?`<div class="sec"><h4>お気に入りの写真</h4><div class="ph fav">${m.favs.map(p=>`<button type="button" data-ph="${esc(p)}"><img alt="観戦写真" loading="lazy" data-small="1" data-src="${esc(p)}"></button>`).join('')}</div></div>`:''}
     ${(m.photos||[]).length?`<div class="sec"><h4>スクショ</h4><div class="ph">${m.photos.map(p=>`<button type="button" data-ph="${esc(p)}"><img alt="試合の写真" loading="lazy" data-small="1" data-src="${esc(p)}"></button>`).join('')}</div></div>`:''}
     ${!gl&&!lu?'<p class="note">得点者・メンバーは未入力です。「スクショで更新」から写真で追加できます。</p>':''}
-    <div class="acts"><button type="button" class="ghost" data-a="shot">スクショで更新</button><button type="button" class="ghost" data-a="edit">編集・写真を追加</button><button type="button" class="ghost danger" data-a="del">削除</button></div>
+    <div class="acts"><label class="ghost pick" style="cursor:pointer">＋ 写真を追加<input type="file" accept="image/*" multiple hidden data-quick="${esc(m.id)}"></label><button type="button" class="ghost" data-a="shot">スクショで更新</button><button type="button" class="ghost" data-a="edit">編集</button><button type="button" class="ghost danger" data-a="del">削除</button></div>
   </div>`}
 async function hydratePhotos(){await Promise.all([...document.querySelectorAll('img[data-src]:not([src])')].map(async im=>{try{const u=await S.photoUrl(im.dataset.src,!!im.dataset.small);if(u)im.src=u}catch(e){}}))}
 
@@ -559,12 +565,12 @@ function setRes(r){res=r;[...$('iRes').children].forEach(b=>b.setAttribute('aria
 function autoRes(){const h=$('iHs').value,a=$('iAs').value;if(h===''||a==='')return;setRes(+h===+a?'D':+h>+a?'W':'L')}
 function readerUI(){const ok=S&&S.canRead();$('bRead').hidden=!ok;$('rStat').className='status';$('rStat').textContent=S?S.readNote():''}
 function thumbs(){
-  $('thumbs').innerHTML=pend.map((p,i)=>`<div><img src="${p.url}" alt="選んだ写真${i+1}"><button type="button" data-rm="${i}" aria-label="外す">×</button></div>`).join('')+
+  $('thumbs').innerHTML=pend.map((p,i)=>`<div${p.busy?' class="busy"':''}><img src="${p.url}" alt="選んだ写真${i+1}"><button type="button" data-rm="${i}" aria-label="外す">×</button></div>`).join('')+
     keep.map((p,i)=>`<div><img data-small="1" data-src="${esc(p)}" alt="保存済みの写真${i+1}"><button type="button" data-rk="${i}" aria-label="外す">×</button></div>`).join('');
   hydratePhotos();
 }
 function favThumbs(){
-  $('favs').innerHTML=favs.map((f,i)=>`<div><img ${f.url?`src="${f.url}"`:`data-small="1" data-src="${esc(f.ref)}"`} alt="お気に入りの写真${i+1}">
+  $('favs').innerHTML=favs.map((f,i)=>`<div${f.busy?' class="busy"':''}><img ${f.url?`src="${f.url}"`:`data-small="1" data-src="${esc(f.ref)}"`} alt="お気に入りの写真${i+1}">
     <button type="button" class="star" data-fc="${i}" aria-pressed="${i===coverI}" aria-label="表紙にする">★</button><button type="button" data-fr="${i}" aria-label="外す">×</button>${i===coverI?'<span class="cvtag">表紙</span>':''}</div>`).join('');
   hydratePhotos()}
 function openForm(m,focusShot){
@@ -576,7 +582,7 @@ function openForm(m,focusShot){
   $('more').open=!!(m&&(m.homeLineup||m.homeShape||m.homeScorers));
   favs.forEach(f=>f.url&&URL.revokeObjectURL(f.url));favs=(m&&m.favs||[]).map(ref=>({ref}));coverI=m&&m.cover?favs.findIndex(f=>f.ref===m.cover):-1;
   if(m&&m.cover&&coverI<0){favs.unshift({ref:m.cover});coverI=0}
-  thumbs();favThumbs();readerUI();
+  jobs=[];thumbs();favThumbs();readerUI();
   $('ov').classList.add('on');$('ov').scrollTop=0;
   setTimeout(()=>(focusShot?$('iImg').closest('label'):$('iDate')).focus(),30);
   if(focusShot)setTimeout(()=>$('iImg').click(),60);
@@ -589,16 +595,27 @@ $('iRes').onclick=e=>{const b=e.target.closest('button');if(b)setRes(b.dataset.r
 $('iHs').oninput=$('iAs').oninput=autoRes;
 $('iComp').onchange=()=>{if(/親善|プレシーズン|friendly/i.test($('iComp').value))$('iOff').checked=false};
 const imgs=list=>[...(list||[])].filter(f=>f&&/^image\//.test(f.type||''));
-async function addFiles(kind,files){
+/* Photos appear the moment they are picked; shrinking runs one at a time in the background (two off Apple devices).
+   If shrinking fails or stalls, the original photo is kept so nothing is ever lost. */
+let jobs=[];
+function refreshThumbs(kind){kind==='shot'?thumbs():favThumbs()}
+async function prep(it,max){
+  try{const v=await withTimeout(compress(it.file,max),25000);it.blob=v.full;it.thumb=v.thumb;
+    if(v.thumb){const u=URL.createObjectURL(v.thumb);URL.revokeObjectURL(it.url);it.url=u}}
+  catch(e){it.blob=it.file;it.thumb=null}
+  it.busy=false}
+let queue=Promise.resolve();
+function addFiles(kind,files){
   const fs=imgs(files);if(!fs.length){toast('画像が見つかりませんでした');return}
-  const st=kind==='shot'?$('rStat'):$('fStat');let done=0;st.className='status';st.textContent=`写真を軽くしています… 0/${fs.length}`;
-  const before=fs.reduce((a,f)=>a+f.size,0);
-  const out=await pool(fs,3,async f=>{try{const v=await compress(f,kind==='shot'?2000:1920);st.textContent=`写真を軽くしています… ${++done}/${fs.length}`;return v}catch(err){toast(err.message);return null}});
-  const ok=out.filter(Boolean),after=ok.reduce((a,v)=>a+v.full.size,0);
-  for(const v of ok){const it={blob:v.full,thumb:v.thumb,url:URL.createObjectURL(v.thumb)};(kind==='shot'?pend:favs).push(it)}
-  if(kind==='shot')thumbs();else{if(coverI<0&&favs.length)coverI=0;favThumbs()}
-  st.textContent=ok.length?`${ok.length}枚追加（${mb(before)} → ${mb(after)}）`+(kind==='shot'&&S.canRead()?'。「読み取って入力」を押してください。':''):'';
-  if(ok.length)toast(`${ok.length}枚追加しました（${mb(before)} → ${mb(after)}）`)}
+  const st=kind==='shot'?$('rStat'):$('fStat'),arr=kind==='shot'?pend:favs;
+  const items=fs.map(f=>({file:f,url:URL.createObjectURL(f),busy:true}));
+  arr.push(...items);if(kind==='fav'&&coverI<0)coverI=0;refreshThumbs(kind);
+  st.className='status';st.textContent=`${items.length}枚追加しました。写真を軽くしています…`;
+  const before=fs.reduce((x,f)=>x+f.size,0),max=kind==='shot'?2000:1920;
+  const job=pool(items,APPLE?1:2,async it=>{await prep(it,max);if(arr.includes(it))refreshThumbs(kind)}).then(()=>{
+    const after=items.reduce((x,it)=>x+(it.blob?it.blob.size:0),0);
+    if(arr.some(it=>items.includes(it)))st.textContent=`${items.length}枚追加（${mb(before)} → ${mb(after)}）`+(kind==='shot'&&S.canRead()?'。「読み取って入力」を押してください。':'')});
+  jobs.push(job);return job}
 let lastK='fav';
 $('iImg').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFiles('shot',fs)};
 /* drag & drop into the two photo areas */
@@ -638,7 +655,7 @@ function current(){const o={};for(const k of FIELDS){const v=$(FID[k]).value.tri
 $('bRead').onclick=async()=>{
   if(!pend.length){$('rStat').className='status err';$('rStat').textContent='先に「写真を選ぶ」から画像を選んでください。';return}
   const b=$('bRead'),st=$('rStat');b.disabled=true;st.className='status';st.textContent=`${pend.length}枚の画像を読み取り中…（20〜60秒ほどかかります）`;
-  try{const r=await S.read(pend.map(p=>p.blob),current());let n=0;
+  try{if(jobs.length){await Promise.all(jobs);jobs=[]}const r=await S.read(pend.map(p=>p.blob||p.file),current());let n=0;
     for(const k of FIELDS){const v=r[k];if(v===null||v===undefined||v==='')continue;const el=$(FID[k]);
       const s=k==='date'?String(v).replace(/\//g,'-'):String(v);if(el.value!==s){el.value=s;n++}}
     autoRes();if(r.homeLineup||r.homeShape||r.homeScorers)$('more').open=true;
@@ -651,8 +668,9 @@ $('form').onsubmit=async e=>{
   try{
     const old=M.find(m=>m.id===editId);
     let photos=[...keep];
+    if(jobs.length){sv.textContent='写真を準備中…';await Promise.all(jobs);jobs=[]}
     const ups=[...($('iKeep').checked?pend:[]),...favs.filter(f=>!f.ref)];let up=0;
-    if(ups.length){sv.textContent=`保存中 0/${ups.length}`;await pool(ups,3,async f=>{f.ref=await S.putPhoto(f.blob,f.thumb);sv.textContent=`保存中 ${++up}/${ups.length}`})}
+    if(ups.length){sv.textContent=`保存中 0/${ups.length}`;await pool(ups,APPLE?2:3,async f=>{f.ref=await S.putPhoto(f.blob,f.thumb);sv.textContent=`保存中 ${++up}/${ups.length}`})}
     if($('iKeep').checked)for(const p of pend)photos.push(p.ref);
     const favRefs=favs.map(f=>f.ref);
     const num=v=>v===''?null:+v;
@@ -685,6 +703,17 @@ $('list').addEventListener('dragleave',e=>{const tk=e.target.closest('.tk');if(t
 $('list').addEventListener('drop',e=>{const tk=e.target.closest('.tk');if(!tk)return;e.preventDefault();e.stopPropagation();tk.classList.remove('over');
   const fs=imgs(e.dataTransfer.files);if(!fs.length)return;const m=M.find(x=>x.id===tk.dataset.id);if(!m)return;
   openForm(m);lastK='fav';addFiles('fav',fs);setTimeout(()=>$('favSec').scrollIntoView({block:'center'}),80)});
+/* one tap: pick photos on a match and they are saved to it straight away */
+$('list').addEventListener('change',async e=>{
+  const inp=e.target;if(!inp.dataset||!inp.dataset.quick)return;const fs=imgs(inp.files);inp.value='';if(!fs.length)return;
+  const id=inp.dataset.quick;toast(`${fs.length}枚を保存しています…`);
+  const refs=[];let n=0;
+  for(const f of fs){const it={file:f,url:'',busy:true};await prep(it,1920);
+    try{refs.push(await S.putPhoto(it.blob,it.thumb));n++;toast(`写真を保存中 ${n}/${fs.length}`)}catch(err){toast('保存できませんでした：'+((err&&err.message)||''));break}}
+  const m=M.find(x=>x.id===id);if(!m||!refs.length)return;
+  const favs2=[...(m.favs||[]),...refs];
+  try{await S.save({...m,favs:favs2,cover:m.cover||favs2[0]});open.add(id);toast(`${refs.length}枚の写真を追加しました`)}catch(err){toast('保存できませんでした')}
+});
 $('list').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('body')){e.preventDefault();e.target.click()}});
 ['q','fYear','fComp','fRes'].forEach(i=>$(i).addEventListener('input',list));
 const closeLb=()=>{$('lb').classList.remove('on')};
