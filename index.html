@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="観戦ノート">
+<meta name="theme-color" content="#14703f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>現地観戦ノート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: matchday energy, but a personal diary — warm, tidy, proud of every stub.
+   IDEA: a stack of torn match tickets under a stadium scoreboard.
+   PICTURE: the scoreboard (W/D/L in big digits over a mown-stripe pitch), the tickets, and a tactics board per match.
+   COLOUR and TYPE: pitch green field, chalk white, red-card accent; Barlow Condensed digits + Noto Sans JP.
+   LAYOUT: full-width pitch band, then filters, then tickets; stats view in a second tab. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f1,#0d1410);--card:light-dark(#fff,#16201a);--ink:light-dark(#14201a,#e9efe9);--mute:light-dark(#5c6b62,#9db0a4);
+--line:light-dark(#dde3dc,#26352c);--pitch:#14703f;--pitch2:#1a7d47;--chalk:#f4fbf5;--red:#e0312b;--win:#14703f;--draw:#8a8f86;--lose:#e0312b;
+--wbg:light-dark(#e3f2e8,#173523);--dbg:light-dark(#eceee9,#252b27);--lbg:light-dark(#fde6e4,#3a1d1b);--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.num{font-family:"Barlow Condensed","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
+.pitch{background:repeating-linear-gradient(90deg,var(--pitch) 0 70px,var(--pitch2) 70px 140px);color:var(--chalk);position:relative;overflow:hidden}
+.pitch::before{content:"";position:absolute;inset:18px;top:calc(18px + var(--sat));border:2px solid #ffffff38;border-radius:4px;pointer-events:none}
+.pitch::after{content:"";position:absolute;left:50%;top:50%;width:190px;height:190px;margin:-95px;border:2px solid #ffffff30;border-radius:50%;pointer-events:none}
+.top{position:relative;z-index:1;padding-top:calc(28px + var(--sat));padding-bottom:30px}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0;font-weight:900;letter-spacing:.02em}
+.sub{opacity:.85;font-size:14px;margin:4px 0 0}
+.seg{display:inline-flex;background:#0003;border-radius:999px;padding:4px}
+.seg button{border:0;background:none;color:var(--chalk);padding:8px 16px;border-radius:999px;min-height:40px;font-weight:700;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--chalk);color:var(--pitch)}
+.board{margin-top:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;background:#0b1f14e6;border-radius:14px;padding:16px;box-shadow:0 10px 30px #0004,inset 0 1px #ffffff1a}
+.cell{text-align:center;padding:6px 4px}
+.cell b{display:block;font-size:clamp(44px,9vw,84px);line-height:1;color:#fff}
+.cell span{font-size:13px;opacity:.8}
+.cell.w b{color:#7ee2a5}.cell.l b{color:#ff8f88}.cell.d b{color:#e7e9e4}
+.rate{grid-column:1/-1;display:flex;height:12px;border-radius:6px;overflow:hidden;background:#ffffff22}
+.rate i{display:block;height:100%}
+.ratelab{grid-column:1/-1;display:flex;justify-content:space-between;font-size:13px;opacity:.85;flex-wrap:wrap;gap:6px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:var(--sat)}
+.bar .wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.tab{border:0;background:none;padding:10px 14px;min-height:44px;font-weight:700;color:var(--mute);border-bottom:3px solid transparent}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+.add{margin-left:auto;background:var(--red);color:#fff;border:0;border-radius:10px;padding:10px 18px;min-height:44px;font-weight:700;box-shadow:0 3px 0 #a3201b}
+.add:active{transform:translateY(2px);box-shadow:0 1px 0 #a3201b}
+.add:disabled{opacity:.6}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 6px}
+.filters input,.filters select,.f input,.f select,.f textarea,.key-in{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+.count{font-size:13px;color:var(--mute);margin:6px 0 12px}
+.list{display:grid;gap:12px;padding-bottom:calc(60px + var(--sab))}
+.tk{display:grid;grid-template-columns:96px minmax(0,1fr);background:var(--card);border-radius:12px;box-shadow:0 1px 0 var(--line),0 4px 14px #0000000d;position:relative}
+.cv{grid-column:1/-1;aspect-ratio:16/9;max-height:300px;width:100%;overflow:hidden;border-radius:12px 12px 0 0;background:var(--dbg);cursor:zoom-in;border:0;padding:0;display:block}
+.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.stub{padding:14px 10px;text-align:center;border-right:2px dashed var(--line);display:flex;flex-direction:column;justify-content:flex-start;padding-top:22px;gap:2px;position:relative}
+.stub::before,.stub::after{content:"";position:absolute;right:-9px;width:16px;height:16px;border-radius:50%;background:var(--bg)}
+.stub::before{top:-8px}.stub::after{bottom:-8px}
+.stub .y{font-size:13px;color:var(--mute)}.stub .md{font-size:30px;line-height:1;font-weight:700}
+.stub .no,.stub .ko{font-size:12px;color:var(--mute)}
+.body{padding:12px 16px;cursor:pointer}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--mute);align-items:center;padding-right:64px}
+.chip{display:inline-block;padding:1px 9px;border-radius:999px;background:var(--dbg);color:var(--ink);font-size:12px;font-weight:500}
+.chip.fr{background:#fff3c4;color:#6b5300}
+.match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;margin:8px 0 4px}
+.match .t{font-weight:700;font-size:16px;line-height:1.3}.match .t:last-child{text-align:right}
+.scw{text-align:center}
+.sc{font-size:34px;font-weight:700;line-height:1;white-space:nowrap;padding:4px 12px;border-radius:8px;background:var(--dbg);display:inline-block}
+.pk{display:block;font-size:12px;color:var(--mute);margin-top:3px;white-space:nowrap}
+.res{position:absolute;top:10px;right:12px;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;color:#fff}
+.res.W{background:var(--win)}.res.D{background:var(--draw)}.res.L{background:var(--lose)}
+.tk.W .sc{background:var(--wbg)}.tk.L .sc{background:var(--lbg)}
+.memo{font-size:14px;margin:6px 0 0}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.badges span{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.det{display:none;border-top:1px solid var(--line);margin-top:12px;padding-top:14px;cursor:auto}
+.tk.open .det{display:block}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+h4{margin:0 0 6px;font-size:13px;color:var(--mute)}
+.sec{margin-top:18px}
+.goals{list-style:none;margin:0;padding:0;font-size:14px}
+.goals li::before{content:"⚽ ";font-size:12px}
+.lu{list-style:none;margin:0;padding:0;font-size:13px}
+.lu li{display:flex;gap:6px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--line)}
+.lu li.h{border:0;padding-top:10px;font-weight:700;color:var(--mute);font-size:12px}
+.lu li.txt{color:var(--mute)}
+.lu .p{flex:none;width:2.2em;font-size:11px;color:var(--mute)}
+.lu .n{flex:none;width:1.8em;text-align:right;font-weight:700}
+.lu .nm{flex:1}
+.lu .ev{flex:none;white-space:nowrap;font-size:12px}
+.off{color:var(--red)}.on{color:var(--win)}
+.yc,.rc{display:inline-block;width:8px;height:11px;border-radius:1px;background:#f5c518;vertical-align:-1px}.rc{background:var(--red)}
+.board2{position:relative;width:100%;max-width:420px;aspect-ratio:68/108;margin:0 auto;background:repeating-linear-gradient(0deg,var(--pitch) 0 10%,var(--pitch2) 10% 20%);border-radius:10px;overflow:hidden;color:#fff}
+.board2 .ln{position:absolute;border:2px solid #ffffff55}
+.board2 .tn{position:absolute;left:10px;font-size:12px;font-weight:700;opacity:.9}
+.dot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;width:20%}
+.dot b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:#14201a;color:#fff;border:2px solid #fff;box-shadow:0 2px 4px #0005}
+.dot.a b{background:var(--red)}
+.dot i{font-style:normal;font-size:10.5px;line-height:1.2;margin-top:2px;text-align:center;text-shadow:0 1px 2px #000a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.shapecap{text-align:center;font-size:12px;color:var(--mute);margin-top:6px}
+.ph{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.ph button{flex:none;border:0;padding:0;background:none;border-radius:8px;overflow:hidden}
+.ph.fav img{height:160px}
+.ph img{display:block;height:120px;width:auto;border-radius:8px}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.ghost{border:1px solid var(--line);background:none;border-radius:8px;padding:8px 14px;min-height:40px;font-size:14px}
+.ghost.danger{color:var(--red)}
+.empty{text-align:center;padding:48px 16px;color:var(--mute);background:var(--card);border-radius:12px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:20px 0 60px}
+.panel{background:var(--card);border-radius:12px;padding:16px 18px;box-shadow:0 1px 0 var(--line)}
+.panel h3{margin:0 0 12px;font-size:17px}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.row .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .bars{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--dbg)}
+.row .bars i{display:block;height:100%}
+.row .n{white-space:nowrap;color:var(--mute);font-size:13px;text-align:right}
+.key{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-bottom:8px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.ov{position:fixed;inset:0;background:#0009;z-index:20;display:none;align-items:flex-start;justify-content:center;padding:calc(4vh + var(--sat)) 12px calc(4vh + var(--sab));overflow:auto}
+.ov.on{display:flex}
+.dlg{background:var(--card);border-radius:16px;width:min(680px,100%);padding:20px;box-shadow:0 20px 60px #0006}
+.dlg h2{margin:0 0 14px;font-size:22px}
+.shot{background:var(--dbg);border-radius:12px;padding:14px;margin-bottom:16px}
+.shot h3{margin:0 0 4px;font-size:15px}
+.shot p{margin:0 0 10px;font-size:13px;color:var(--mute)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.thumbs div{position:relative}
+.thumbs img{height:84px;border-radius:6px;display:block}
+.thumbs .star{left:-6px;right:auto;background:#fff;color:#b88a00;border:1px solid var(--line)}.thumbs .star[aria-pressed=true]{background:#f5c518;color:#14201a;border-color:#f5c518}
+.thumbs .cvtag{position:absolute;left:4px;bottom:4px;font-size:10px;background:#f5c518;color:#14201a;padding:0 5px;border-radius:4px;font-weight:700}
+.thumbs button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#14201a;color:#fff;font-size:14px;line-height:1}
+.pick{display:inline-flex;align-items:center;gap:6px}
+.status{font-size:13px;margin-top:8px;min-height:1.2em}
+.status.err{color:var(--red)}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.f label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+.f .full{grid-column:1/-1}
+.f textarea{min-height:90px;resize:vertical;font-size:14px}
+.f textarea.tall{min-height:220px}
+.scorein{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end}
+.scorein input{text-align:center;font-size:22px}
+.pkin{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.pkin input{text-align:center}
+.rbtn{display:flex;gap:6px}
+.rbtn button{flex:1;min-height:44px;border:1px solid var(--line);background:none;border-radius:10px;font-weight:700}
+.rbtn button[aria-pressed=true].W{background:var(--win);color:#fff;border-color:var(--win)}
+.rbtn button[aria-pressed=true].D{background:var(--draw);color:#fff;border-color:var(--draw)}
+.rbtn button[aria-pressed=true].L{background:var(--lose);color:#fff;border-color:var(--lose)}
+.chk{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important}
+.chk input{width:20px;height:20px;min-height:0}
+details.more{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
+details.more summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px}
+details.more .f{margin-top:10px}
+.hint{font-size:12px;color:var(--mute);grid-column:1/-1;margin:-4px 0 0}
+.dfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;position:sticky;bottom:0;background:var(--card);padding-top:10px}
+.dfoot .add{margin:0}
+.lb{position:fixed;inset:0;background:#000e;z-index:40;display:none;align-items:center;justify-content:center;padding:calc(10px + var(--sat)) 10px calc(10px + var(--sab))}
+.lb.on{display:flex}
+.lb img{max-width:100%;max-height:100%;object-fit:contain}
+.lb button{position:absolute;top:calc(10px + var(--sat));right:10px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#000;font-size:20px}
+.toast{position:fixed;left:50%;bottom:calc(20px + var(--sab));transform:translateX(-50%);background:#14201a;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.note{font-size:13px;color:var(--mute);padding:8px 0}
+.io{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.io textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px;font-size:13px}
+@media(max-width:700px){.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters .q{grid-column:1/-1}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.tk{grid-template-columns:72px minmax(0,1fr)}.stub .md{font-size:24px}.sc{font-size:26px;padding:3px 8px}.match .t{font-size:14px}
+.board{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}.f{grid-template-columns:minmax(0,1fr)}.add{padding:10px 14px}
+.res{position:static;display:inline-block;margin-bottom:4px}.meta{padding-right:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="pitch">
+  <div class="wrap top">
+    <div class="head">
+      <div><h1>現地観戦ノート</h1><p class="sub" id="since">スタジアムで観た試合の記録</p></div>
+      <div class="seg" role="group" aria-label="集計対象">
+        <button id="sAll" aria-pressed="true">全試合</button>
+        <button id="sOff" aria-pressed="false">公式戦のみ</button>
+      </div>
+    </div>
+    <div class="board" id="board" aria-live="polite"></div>
+  </div>
+</header>
+
+<nav class="bar"><div class="wrap">
+  <button class="tab" role="tab" id="tList" aria-selected="true">観戦記録</button>
+  <button class="tab" role="tab" id="tStat" aria-selected="false">集計</button>
+  <button class="add" id="bAdd">＋ 試合を記録</button>
+</div></nav>
+
+<main class="wrap">
+  <section id="vList">
+    <div class="filters">
+      <input class="q" id="q" type="search" placeholder="チーム・スタジアム・選手・メモで検索" aria-label="検索">
+      <select id="fYear" aria-label="年"></select>
+      <select id="fComp" aria-label="大会"></select>
+      <select id="fRes" aria-label="結果"><option value="">結果：すべて</option><option value="W">勝ち</option><option value="D">引き分け</option><option value="L">負け</option></select>
+    </div>
+    <p class="count" id="count"></p>
+    <div class="list" id="list"><div class="empty">読み込み中…</div></div>
+  </section>
+  <section id="vStat" hidden>
+    <div class="grid2" id="stats"></div>
+  </section>
+  <p class="note" id="store"></p>
+</main>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dT">
+  <form class="dlg" id="form">
+    <h2 id="dT">試合を記録</h2>
+    <div class="shot" id="shot">
+      <h3>スクショから読み取る</h3>
+      <p>スタメン発表・試合結果・メンバー表・フォーメーション図の画像をまとめて選ぶと、スコアやメンバーを下の欄に入れます。保存前に確認してください。</p>
+      <label class="ghost pick">写真を選ぶ<input type="file" id="iImg" accept="image/*" multiple hidden></label>
+      <div class="thumbs" id="thumbs"></div>
+      <label class="chk" style="font-size:13px"><input type="checkbox" id="iKeep" checked>選んだスクショもこの試合に保存する</label>
+      <div style="margin-top:10px"><button type="button" class="add" id="bRead" style="margin:0">読み取って入力</button></div>
+      <div class="status" id="rStat" role="status"></div>
+    </div>
+    <div class="f">
+      <label>日付<input type="date" id="iDate" required></label>
+      <label>キックオフ<input type="time" id="iKo"></label>
+      <label>大会<input id="iComp" list="compList" placeholder="J1League など" required></label>
+      <label>節・ラウンド<input id="iRound" placeholder="第10節"></label>
+      <label class="full">スタジアム<input id="iVenue" list="venueList" placeholder="エディオンピースウィング広島" required></label>
+      <div class="full scorein">
+        <label>ホーム<input id="iHome" list="teamList" required></label>
+        <span></span>
+        <label style="text-align:right">アウェイ<input id="iAway" list="teamList" required></label>
+        <input id="iHs" type="number" min="0" inputmode="numeric" aria-label="ホーム得点" required>
+        <span class="num" style="font-size:24px;padding-bottom:8px">:</span>
+        <input id="iAs" type="number" min="0" inputmode="numeric" aria-label="アウェイ得点" required>
+      </div>
+      <div class="full pkin"><input id="iHpk" type="number" min="0" inputmode="numeric" aria-label="ホームPK"><span>PK戦（あれば）</span><input id="iApk" type="number" min="0" inputmode="numeric" aria-label="アウェイPK"></div>
+      <div class="full"><label style="margin-bottom:4px">結果（応援側から見て）</label>
+        <div class="rbtn" id="iRes"><button type="button" class="W" data-r="W">勝ち</button><button type="button" class="D" data-r="D">引き分け</button><button type="button" class="L" data-r="L">負け</button></div>
+      </div>
+      <label class="chk full"><input type="checkbox" id="iOff" checked>公式戦（親善試合・プレシーズンマッチはチェックを外す）</label>
+      <label class="full">メモ<input id="iMemo" placeholder="逆転勝利、引退セレモニー など"></label>
+      <div class="full shot" style="margin:0">
+        <h3>お気に入りの写真</h3>
+        <p>スタジアムで撮った写真を何枚でも追加できます。★を押した写真が、記録一覧の表紙になります。</p>
+        <label class="ghost pick">写真を追加<input type="file" id="iFav" accept="image/*" multiple hidden></label>
+        <div class="thumbs" id="favs"></div>
+      </div>
+      <details class="more" id="more"><summary>得点者・メンバー・フォーメーション</summary>
+        <div class="f">
+          <label>ホーム得点者<textarea id="iHsc" placeholder="1行に1人：選手名(分)"></textarea></label>
+          <label>アウェイ得点者<textarea id="iAsc"></textarea></label>
+          <label>ホームのメンバー<textarea id="iHl" class="tall" placeholder="先発&#10;GK 1 選手名&#10;FW 11 選手名 ⚽ 71'▼&#10;控え&#10;FW 9 選手名 71'▲&#10;監督&#10;監督名"></textarea></label>
+          <label>アウェイのメンバー<textarea id="iAl" class="tall"></textarea></label>
+          <p class="hint">⚽ 得点　🟨 警告　🟥 退場　71'▼ 交代で退く　71'▲ 途中出場</p>
+          <label>ホームのフォーメーション<input id="iHf" placeholder="3-4-2-1"></label>
+          <label>アウェイのフォーメーション<input id="iAf" placeholder="3-4-2-1"></label>
+          <label>ホームの配置（背番号）<input id="iHsh" placeholder="1 / 33 3 19 / 15 6 24 16 / 9 10 / 17"></label>
+          <label>アウェイの配置（背番号）<input id="iAsh" placeholder="71 / 16 3 24 / 15 44 7 23 / 29 11 / 10"></label>
+          <p class="hint">配置はGKから前線へ1列ずつ「/」で区切り、図で見た左から右の順に背番号を書きます。</p>
+          <label class="full">配置の時点<input id="iShn" placeholder="スタメン、後半45分時点 など"></label>
+        </div>
+      </details>
+    </div>
+    <div class="dfoot"><button type="button" class="ghost" id="bCancel">キャンセル</button><button class="add" type="submit" id="bSave">保存</button></div>
+  </form>
+</div>
+<div class="lb" id="lb"><img id="lbImg" alt="試合の写真"><button type="button" id="lbX" aria-label="閉じる">×</button></div>
+<datalist id="teamList"></datalist><datalist id="venueList"></datalist><datalist id="compList"></datalist>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const MODE='local';
+const SEED=[{"no": 1, "date": "2017-03-19", "venue": "パナソニックスタジアム吹田", "home": "ガンバ大阪", "away": "浦和レッズ", "hs": 1, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m001", "seedVer": 1}, {"no": 2, "date": "2018-09-29", "venue": "パナソニックスタジアム吹田", "home": "ガンバ大阪", "away": "サンフレッチェ広島", "hs": 1, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m002", "seedVer": 1}, {"no": 3, "date": "2023-05-07", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "アビスパ福岡", "hs": 3, "result": "W", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m003", "seedVer": 1}, {"no": 4, "date": "2023-07-08", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "鹿島アントラーズ", "hs": 1, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m004", "seedVer": 1}, {"no": 5, "date": "2023-07-16", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "横浜FC", "hs": 1, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m005", "seedVer": 1}, {"no": 6, "date": "2023-08-19", "venue": "パナソニックスタジアム吹田", "home": "ガンバ大阪", "away": "湘南ベルマーレ", "hs": 2, "result": "W", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m006", "seedVer": 1}, {"no": 7, "date": "2023-09-30", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "名古屋グランパス", "hs": 3, "result": "W", "comp": "J1League", "official": true, "memo": "逆転", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m007", "seedVer": 1}, {"no": 8, "date": "2023-10-21", "venue": "エディオンスタジアム広島", "home": "サンフレッチェ広島", "away": "セレッソ大阪", "hs": 0, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 0, "id": "m008", "seedVer": 1}, {"no": 9, "date": "2024-02-10", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "ガンバ大阪", "hs": 1, "result": "L", "comp": "プレシーズンマッチ（親善試合）", "official": false, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 2, "id": "m009", "seedVer": 1}, {"no": 10, "date": "2024-03-16", "venue": "ノエビアスタジアム神戸", "home": "ヴィッセル神戸", "away": "サンフレッチェ広島", "hs": 0, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 0, "id": "m010", "seedVer": 1}, {"no": 11, "date": "2024-04-28", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "川崎フロンターレ", "hs": 2, "result": "D", "comp": "J1League", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 2, "id": "m011", "seedVer": 1}, {"no": 12, "date": "2024-08-01", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "シュットガルト", "hs": 2, "result": "L", "comp": "プレシーズンマッチ（親善試合）", "official": false, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 5, "id": "m012", "seedVer": 1}, {"no": 13, "date": "2024-10-23", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "シドニーFC", "hs": 2, "result": "W", "comp": "Asia Champions League2", "official": true, "memo": "", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m013", "seedVer": 1}, {"no": 14, "date": "2024-12-01", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "コンサドーレ札幌", "hs": 5, "result": "W", "comp": "J1League", "official": true, "memo": "最終節、青山選手引退セレモニー", "homeScorers": "", "awayScorers": "", "homeLineup": "", "awayLineup": "", "as": 1, "id": "m014", "seedVer": 1}, {"no": 15, "date": "2025-02-22", "venue": "Villa park", "home": "Aston villa F.C.", "away": "Chelsea F.C.", "hs": 2, "result": "W", "comp": "Premia League", "official": true, "memo": "逆転", "homeScorers": "マルコ・アセンシオ(57分)\nマルコ・アセンシオ(89分)", "awayScorers": "エンソ・フェルナンデス(9分)", "homeLineup": "先発\nGK 23 エミリアーノ・マルティネス\nDF 22 イアン・マートセン\nDF 5 タイロン・ミングス\n( 59分→ 26 ラマレ・ボハルデ )\nDF 4 エズリ・コンサ\nDF 2 マティ・キャッシュ\n( 70分→ 16 アンドレス・ガルシア )\nMF 8 ユーリ・ティーレマンス\nMF 7 ジョン・マッギン\nMF 41 ジェイコブ・ラムジー\n( 46分→ 9 マーカス・ラッシュフォード )\nMF 21 マルコ・アセンシオ\nMF 27 モーガン・ロジャーズ\n( 78分→ 17 ドニエル・マレン )\nFW 11 オリー・ワトキンス\n( 77分→ 31 レオン・ベイリー )\n控え\n12 リュカ・ディーニュ\n56 J. Jimoh-Aloba\n25 ロビン・オルセン\n48 オリビエ・ジフ\n監督\nウナイ・エメリ", "awayLineup": "先発\nGK 12 フィリップ・ヨルゲンセン\nDF 3 マルク・ククレジャ\nDF 6 レビ・コルウィル\nDF 23 トレボ・チャロバー\n( 8分→ 4 トシン・アダラバイヨ )\nDF 27 マロ・グスト\nMF 25 モイセス・カイセド\nMF 24 リース・ジェームズ\nMF 18 クリストファー・エンクンク\n( 76分→ 19 ジェイドン・サンチョ )\nMF 8 エンソ・フェルナンデス\nMF 20 コール・パーマー\nFW 7 ペドロ・ネト\n控え\n34 ジョシュ・アチャンポン\n39 マティス・アムグ\n22 キアナン・デューズバリー・ホール\n32 タイリーク・ジョージ\n1 ロベルト・サンチェス\n76 シュマイラ・ムヘウカ\n62 イシ・サミュエルズ・スミス\n監督\nエンツォ・マレスカ", "as": 1, "id": "m015", "seedVer": 1}, {"no": 16, "date": "2025-02-26", "venue": "Anfield", "home": "Liverpool F.C.", "away": "Newcastle United F.C.", "hs": 2, "result": "W", "comp": "Premia League", "official": true, "memo": "", "homeScorers": "ドミニク・ショボスライ(11分)\nアレクシス・マック・アリスター(63分)", "awayScorers": "", "homeLineup": "先発\nGK 1 アリソン・ベッカー\nDF 4 フィルヒル・ファン・ダイク\nDF 5 イブラヒマ・コナテ\nDF 21 コスタス・ツィミカス\nDF 66 トレント・アレクサンダー・アーノルド\n(77分→DF 78 ジャレル・クアンサー)\nMF 7 ルイス・ディアス\n(87分→FW 9 ダルウィン・ヌニェス)\nMF 8 ドミニク・ショボスライ\nMF 10 アレクシス・マック・アリスター\n(87分→MF 17 カーティス・ジョーンズ)\nMF 11 モハメド・サラー\nMF 38 ライアン・フラーフェンベルフ\n(77分→MF 3 遠藤航)\nFW 20 ディオゴ・ジョタ\n(62分→FW 18 コーディ・ガクポ)\n控え\nGK 62 クィービーン・ケレハー\nDF 26 アンドリュー・ロバートソン\nMF 19 ハービー・エリオット\nFW 14 フェデリコ・キエーザ\n監督\nヨン ハイティンハ\nベンチ外（出場停止）\nアルネ・スロット", "awayLineup": "先発\nGK 22 ニック・ポープ\nDF 5 ファビアン・シェア\nDF 20 ルイス・ホール\nDF 21 ティノ・リブラメント\n(69分→DF 2 キーラン・トリッピアー)\nDF 33 ダン・バーン\nMF 8 サンドロ・トナーリ\n(69分→MF 67 ルイス マイリー)\nMF 10 アンソニー・ゴードン\nMF 23 ジェイコブ・マーフィー\nMF 28 ジョー・ウィロック\n(68分→MF 11 ハービー・バーンズ)\nMF 39 ブルーノ・ギマランイス\n(88分→MF 36 ショーン・ロングスタッフ)\nFW 9 カラム・ウィルソン\n(69分→FW 18 ウィリアム・オスラ)\n控え\nGK 1 マルティン・ドゥーブラフカ\nGK 26 ジョン・ルディ\nDF 13 マット・ターゲット\nDF 17 エミル・クラフト\n監督\nエディ・ハウ\nベンチ外\n7ジョエリントン", "as": 0, "id": "m016", "seedVer": 1}, {"no": 17, "date": "2025-03-02", "venue": "エスタディ・オリンピック・リュイス・コンパニス", "home": "FC Barcelona", "away": "Real Sociedad", "hs": 4, "result": "W", "comp": "La liga", "official": true, "memo": "開始早々レッドカード", "homeScorers": "ジェラール・マルティン(25分)\nマルク・カサド(29分)\nロナルド・アラウホ(56分)\nロベルト・レバンドフスキ(60分)", "awayScorers": "", "homeLineup": "先発\nGK 25 ボイチェフ・シュチェスニー\nDF 2 パウ・クバルシ\n(59分→DF 24 エリック・ガルシア)\nDF 4 ロナルド・アラウホ\n(76分→DF 32 エクトル・フォルト)\nDF 23 ジュール・クンデ\nDF 35 ジェラール・マルティン\nMF 8 ペドリ\n(59分→MF 21 フレンキー・デ・ヨング)\nMF 11 ラフィーニャ\n(59分→FW 7 フェラン・トーレス)\nMF 17 マルク・カサド\nMF 19 ラミネ・ヤマル\nMF 20 ダニ・オルモ\n(71分→MF 16 フェルミン・ロペス)\nFW 9 ロベルト・レバンドフスキ\n控え\nGK 13 イニャキ・ペーニャ\nGK 31 D. Kochen\nDF 3 アレックス・バルデ\nDF 5 イニゴ・マルティネス\nMF 6 ガビ\nMF 14 パブロ・トーレ\nFW 18 パウ・ビクトル\n監督\nハンジ・フリック", "awayLineup": "先発\nGK 1 アレックス・レミロ\nDF 5 イゴール・スベルディア\nDF 6 アリツ・エルストンド\nDF 12 ハビ・ロペス\nDF 19 ジョン・アランブル\n(64分→DF 18 アマリ・トラオレ)\nMF 4 マルティン・スビメンディ\n(46分→MF 22 ベニャト・トゥリエンテス)\nMF 7 アンデル・バレネチェア\n(46分→FW 40 アルカイツ・マリエスクレーナ)\nMF 16 ジョン・アンデル・オラサガスティ\n(20分→DF 31 ジョン・マルティン)\nMF 17 セルヒオ・ゴメス\nMF 28 パブロ・マリン\nFW 9 オーリ・オスカールソン\n(77分→DF 3 アイエン・ムニョス)\n控え\nGK 13 ウナイ・マレーロ\nGK 35 Egoitz Arana\nDF 37 ルケン・ベイティア\nMF 23 ブライス・メンデス\nFW 10 ミケル・オヤルサバル\nFW 41 Alex Marchal\n監督\nイマノル・アルグアシル\nベンチ外（出場停止）\nFW 14 久保建英", "as": 0, "id": "m017", "seedVer": 1}, {"no": 18, "date": "2025-03-04", "venue": "エスタディオ・サンティアゴ・ベルナベウ", "home": "Real Madrid", "away": "Atletico Madrid", "hs": 2, "result": "W", "comp": "UEFA Champions League Lound 16 First Leg", "official": true, "memo": "マドリードダービー", "homeScorers": "ロドリゴ・ゴエス(4分)\nブラヒム・ディアス(55分)", "awayScorers": "フリアン・アルバレス(32分)", "homeLineup": "先発\nGK 1 ティボー・クルトワ\nDF 8 フェデリコ・バルベルデ\n(82分→DF 17 ルーカス・バスケス)\nDF 22 アントニオ・リュディガー\nDF 23 フェルラン・メンディ\nDF 35 ラウール・アセンシオ\nMF 6 エドゥアルド・カマビンガ\n(62分→MF 10 ルカ・モドリッチ)\nMF 11 ロドリゴ・ゴエス\nMF 14 オーレリアン・チュアメニ\nMF 21 ブラヒム・ディアス\n(89分→FW 16 エンドリッキ)\nFW 7 ビニシウス・ジュニオール\nFW 9 キリアン・ムバッペ\n控え\nGK 13 アンドリー・ルニン\nGK 26 フラン・ゴンザレス\nDF 4 ダビド・アラバ\nDF 20 フラン・ガルシア\nMF 15 アルダ・ギュレル\n監督\nカルロ・アンチェロッティ\nベンチ外（出場停止）\nMF 5 ジュード・ベリンガム", "awayLineup": "先発\nGK 13 ヤン・オブラク\nDF 2 ホセ・マリア・ヒメネス\nDF 14 マルコス・ジョレンテ\nDF 15 クレマン・ラングレ\nDF 21 ハビ・ガラン\nMF 5 ロドリゴ・デ・パウル\n(75分→FW 10 アンヘル・コレア)\nMF 8 パブロ・バリオス\n(75分→FW 9 アレクサンデル・セルロート)\nMF 12 サムエウ・リーノ\n(64分→MF 4 コナー・ギャラガー)\nMF 22 ジュリアーノ・シメオネ\n(64分→DF 16 ナウエル・モリーナ)\nFW 7 アントワーヌ・グリーズマン\n(71分→DF 24 ロビン・ル・ノルマン)\nFW 19 フリアン・アルバレス\n控え\nGK 1 フアン・ムッソ\nGK 31 アントニオ・ゴミス\nDF 20 アクセル・ビツェル\nDF 23 ヘイニウド・マンダーバ\nMF 11 トマ・ルマル\nMF 17 ロドリゴ・リケルメ\n監督\nディエゴ・シメオネ", "as": 1, "id": "m018", "seedVer": 1}, {"no": 19, "date": "2025-03-20", "venue": "埼玉スタジアム2002", "home": "日本代表", "away": "バーレーン代表", "hs": 2, "result": "W", "comp": "北中米W杯アジア最終予選", "official": true, "memo": "最速でW杯出場決定！", "homeScorers": "鎌田大地(66分)\n久保建英(87分)", "awayScorers": "", "homeLineup": "先発\nGK 1 鈴木彩艶\nDF 21 伊藤洋輝\nDF 4 板倉滉\nDF 22 瀬古歩夢\nMF 6 遠藤航\nMF 8 南野拓実\n(63分→MF 15 鎌田大地)\nMF 5 守田英正\n(46分→MF 17 田中碧)\nMF 20 久保建英\nMF 7 三笘薫\n(76分→MF 13 中村敬斗)\nMF 10 堂安律\n(63分→MF 14 伊東純也)\nFW 9 上田綺世\n(86分→FW 18 町野修斗)\n控え\nGK 12 大迫敬介\nGK 23 谷晃生\nDF 2 菅原由勢\nDF 3 高井幸大\nDF 16 中山雄太\nMF 19 旗手怜央\nFW 11 前田大然\n監督\n森保一", "awayLineup": "", "as": 0, "id": "m019", "seedVer": 1}, {"id": "m020", "no": 20, "seedVer": 2, "date": "2026-05-06", "ko": "15:00", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "ヴィッセル神戸", "hs": 1, "as": 1, "hpk": 4, "apk": 5, "result": "D", "comp": "J1百年構想リーグ", "round": "地域リーグラウンド WEST 第15節", "official": true, "memo": "PK戦4-5で敗戦", "homeScorers": "加藤陸次樹", "awayScorers": "小松蓮", "homeLineup": "先発\nGK 1 大迫敬介\nDF 3 山崎大地 🟨\nDF 19 佐々木翔\nDF 33 塩谷司\nMF 6 川辺駿\nMF 15 中野就斗\nMF 24 東俊希\nMF 35 中島洋太朗 81'▼\nFW 11 加藤陸次樹 ⚽ 71'▼\nFW 17 木下康介\nFW 39 中村草太 🟨 81'▼\n控え\nGK 99 大内一生\nDF 16 志知孝明 81'▲\nMF 18 菅大輝\nMF 25 茶島雄介\nMF 40 小原基樹\nMF 45 小林志紋\nFW 9 ジャーメイン良 71'▲\nFW 10 鈴木章斗 81'▲\nFW 41 前田直輝\n監督\nバルトシュ ガウル\n出場停止\nDF 5 新井直人", "awayLineup": "先発\nGK 71 権田修一\nDF 3 マテウス トゥーレル 🟨\nDF 4 山川哲史 90'▼\nDF 24 酒井高徳\nDF 41 永戸勝也 66'▼\nMF 7 井手口陽介 🟨\nMF 25 鍬先祐弥 71'▼\nFW 10 大迫勇也\nFW 11 武藤嘉紀\nFW 13 佐々木大樹 46'▼\nFW 19 満田誠 46'▼\n控え\nGK 1 前川黛也\nDF 15 ジエゴ 66'▲\nDF 16 カエターノ 90'▲\nDF 23 広瀬陸斗 46'▲\nDF 80 ンドカ ボニフェイス\nMF 5 郷家友太\nMF 28 濱崎健斗\nMF 44 日高光揮 71'▲\nFW 29 小松蓮 ⚽ 46'▲\n監督\nミヒャエル スキッベ", "homeForm": "3-4-2-1", "awayForm": "3-4-2-1", "homeShape": "1 / 33 3 19 / 15 6 24 16 / 9 10 / 17", "awayShape": "71 / 16 3 24 / 15 44 7 23 / 29 11 / 10", "shapeNote": "後半45分時点の配置", "photos": []}, {"id": "m021", "no": 21, "seedVer": 2, "date": "2026-09-02", "ko": "19:00", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "名古屋グランパス", "hs": 3, "as": 0, "hpk": null, "apk": null, "result": "W", "comp": "J1League", "round": "第5節", "official": true, "memo": "", "homeScorers": "加藤陸次樹\n鈴木章斗\nセバスティアン アレー", "awayScorers": "", "homeLineup": "先発\nGK 99 大内一生\n15 中野就斗\n4 荒木隼人\n19 佐々木翔\n5 新井直人\n6 川辺駿\n14 松本泰志\n7 東俊希\n11 加藤陸次樹 ⚽\n8 川村拓夢\n10 鈴木章斗 ⚽\n控え\nGK 1 大迫敬介\n16 志知孝明\n37 キム ジュソン\n18 菅大輝\n32 越道草太\n35 中島洋太朗\n46 野口蓮斗\n22 セバスティアン アレー ⚽\n23 鮎川峻", "awayLineup": "", "homeForm": "", "awayForm": "", "homeShape": "", "awayShape": "", "shapeNote": "", "photos": []}, {"id": "m022", "no": 22, "seedVer": 2, "date": "2026-10-17", "ko": "14:00", "venue": "エディオンピースウィング広島", "home": "サンフレッチェ広島", "away": "京都サンガF.C.", "hs": 3, "as": 0, "hpk": null, "apk": null, "result": "W", "comp": "J1League", "round": "第10節", "official": true, "memo": "", "homeScorers": "菅大輝\n鈴木章斗\n加藤陸次樹", "awayScorers": "", "homeLineup": "先発\nGK 1 大迫敬介\n15 中野就斗\n4 荒木隼人\n7 東俊希\n5 新井直人\n6 川辺駿\n35 中島洋太朗\n18 菅大輝 ⚽\n23 鮎川峻\n10 鈴木章斗 ⚽\n22 セバスティアン アレー\n控え\nGK 99 大内一生\n37 キム ジュソン\n8 川村拓夢\n14 松本泰志\n32 越道草太\n45 小林志紋\n9 クシニ イェンギ\n11 加藤陸次樹 ⚽\n29 浅野拓磨", "awayLineup": "", "homeForm": "", "awayForm": "", "homeShape": "", "awayShape": "", "shapeNote": "", "photos": []}];
+const $=s=>document.getElementById(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RL={W:'勝ち',D:'引き分け',L:'負け'};
+const FIELDS=['date','ko','venue','comp','round','home','away','hs','as','hpk','apk','homeScorers','awayScorers','homeLineup','awayLineup','homeForm','awayForm','homeShape','awayShape','shapeNote'];
+const FID={date:'iDate',ko:'iKo',venue:'iVenue',comp:'iComp',round:'iRound',home:'iHome',away:'iAway',hs:'iHs',as:'iAs',hpk:'iHpk',apk:'iApk',homeScorers:'iHsc',awayScorers:'iAsc',homeLineup:'iHl',awayLineup:'iAl',homeForm:'iHf',awayForm:'iAf',homeShape:'iHsh',awayShape:'iAsh',shapeNote:'iShn',memo:'iMemo'};
+let M=[],S=null,offOnly=false,view='list',editId=null,res='W',open=new Set(),loaded=false,pend=[],keep=[],favs=[],coverI=-1;
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
+const sorted=()=>[...M].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.no||0)-(a.no||0));
+const tally=a=>{const t={W:0,D:0,L:0};a.forEach(m=>t[m.result]!=null&&t[m.result]++);t.n=a.length;return t};
+const pct=(x,n)=>n?Math.round(x/n*1000)/10:0;
+const has=v=>v!==null&&v!==undefined&&v!=='';
+
+/* ---------- images ---------- */
+function shrink(file,max=1600){return new Promise((ok,ng)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const r=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ng(new Error('画像を変換できませんでした')),'image/jpeg',.85)};
+  im.onerror=()=>{URL.revokeObjectURL(u);ng(new Error('画像を開けませんでした'))};im.src=u})}
+const b64=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.readAsDataURL(blob)});
+const dataURL=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(blob)});
+
+function prompt(cur){return `あなたはサッカー観戦記録アプリのデータ入力係です。添付のスクリーンショット（スタメン発表、試合結果、メンバー表、フォーメーション図など）から読み取れる情報を、指定のJSONで返してください。
+現在の記録（空欄あり）:
+${JSON.stringify(cur)}
+ルール:
+- 現在の記録と画像の情報をマージした最終的な値を返す。画像から読み取れない項目は現在の値をそのまま返し、現在も空なら null。
+- home/away はホーム・アウェイのチーム名。現在の記録にチーム名があればその表記を使う。
+- date は YYYY-MM-DD、ko は HH:MM（キックオフ時刻）。画像に年がなければ date は現在の値のまま。
+- hs/as は得点（数値）、hpk/apk はPK戦のスコア（なければ null）。
+- homeScorers/awayScorers は1行に1人「選手名(分)」。分が不明なら選手名だけ。
+- homeLineup/awayLineup は次の形式の複数行テキスト:
+先発
+GK 1 選手名
+DF 3 選手名 🟨
+FW 11 選手名 ⚽ 71'▼
+控え
+DF 16 選手名 81'▲
+監督
+監督名
+出場停止
+DF 5 選手名
+  ポジション不明なら「1 選手名」のように番号から書く。⚽=得点（点数分くり返す）、🟨=警告、🟥=退場、71'▼=71分に交代で退く、81'▲=81分に途中出場。画像にない記号は付けない。選手名の姓と名の間に空白は入れない（外国人選手は画像の表記どおり）。
+- homeForm/awayForm は "3-4-2-1" の形。homeShape/awayShape はフォーメーション図の背番号を、GKから前線へ1列ずつ「 / 」で区切り、各列は画像で見た左から右の順で書く（例 "1 / 33 3 19 / 15 6 24 16 / 9 10 / 17"）。図がなければ現在の値。shapeNote は図の時点（例「スタメン」「後半45分時点」）。
+- comp は大会名、round は節など（例「第10節」）。venue はスタジアム名。
+JSONオブジェクトだけを返す。キー: ${FIELDS.join(', ')}`}
+function parseJSON(t){if(t&&typeof t==='object')return t;const s=String(t||''),a=s.indexOf('{'),b=s.lastIndexOf('}');if(a<0||b<a)throw new Error('読み取り結果を解釈できませんでした');return JSON.parse(s.slice(a,b+1))}
+
+/* ---------- storage: Claude ---------- */
+function claudeStore(){
+  let col=null,assets=null,sample=null;
+  return {
+    init(){const timer=setTimeout(()=>{if(!loaded)localFallback('サーバーに接続できなかったため、このブラウザ内に保存しています。')},10000);
+      claude.use('db').then(d=>{
+        if(!d){clearTimeout(timer);localFallback('サインインしていないため、このブラウザ内にのみ保存しています。');return}
+        col=d.collection('matches');
+        col.onSnapshot(s=>{clearTimeout(timer);
+          const docs=s&&s.docs?s.docs:(Array.isArray(s)?s:[]);
+          M=docs.map(x=>{const v=typeof x.data==='function'?x.data():(x.data||x);return {...v,id:x.id||v.id}}).filter(m=>m&&m.date!==undefined);
+          loaded=true;$('store').textContent='記録はクラウドに保存され、どの端末からでも見られます。';render()},
+          ()=>{clearTimeout(timer);localFallback('記録を読み込めなかったため、このブラウザ内に保存しています。')});
+      }).catch(()=>{clearTimeout(timer);localFallback('このブラウザ内に保存しています。')});
+      claude.use('assets').then(a=>assets=a).catch(()=>{});
+      claude.use('sample').then(s=>{sample=s;readerUI()}).catch(()=>readerUI());
+    },
+    async save(m){if(col)return col.doc(m.id).set(m);return LOCAL.save(m)},
+    async del(id){if(col)return col.doc(id).delete();return LOCAL.del(id)},
+    async putPhoto(blob){if(!assets)throw new Error('写真を保存する権限がありません');const r=await assets.upload(blob);return r.id},
+    photoUrl:async ref=>'/_blob/'+encodeURIComponent(ref),
+    canRead:()=>!!sample,
+    readNote:()=>sample?'':'この表示では読み取りが使えません（Claudeにサインインして開いてください）。写真の保存と手入力はできます。',
+    async read(blobs,cur){let imgOk=true;try{imgOk=!!(await sample.limits()).images}catch(e){}
+      if(!imgOk)throw new Error('この環境では画像を読み取れません');
+      const p=prompt(cur),o={images:blobs,modelTier:'default'};
+      try{if(typeof sample.json==='function')return parseJSON(await sample.json(p,o))}catch(e){if(e&&e.code)throw e}
+      const r=await sample(p,o);return parseJSON(r.text)}
+  }
+}
+function localFallback(msg){S=LOCAL;LOCAL.init(msg)}
+
+/* ---------- storage: this device ---------- */
+const LS='kansen-matches',LSV='kansen-seed',LSK='kansen-apikey';
+const idb=()=>new Promise((ok,ng)=>{const r=indexedDB.open('kansen',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});
+async function idbDo(mode,fn){const d=await idb();return new Promise((ok,ng)=>{const t=d.transaction('photos',mode),st=t.objectStore('photos');const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ng(t.error)})}
+const urlCache={};
+const LOCAL={
+  init(msg){let raw=null;try{raw=localStorage.getItem(LS)}catch(e){}
+    if(raw===null){M=SEED.map(m=>({...m}))}else{try{M=JSON.parse(raw)||[]}catch(e){M=[]}}
+    let sv=0;try{sv=+localStorage.getItem(LSV)||(raw!==null?1:0)}catch(e){}
+    const ver=SEED.reduce((a,m)=>Math.max(a,m.seedVer||1),0);
+    if(raw!==null&&sv<ver)SEED.filter(m=>(m.seedVer||1)>sv&&!M.some(x=>x.id===m.id)).forEach(m=>M.push({...m}));
+    if(raw===null||sv<ver){this.persist();try{localStorage.setItem(LSV,String(ver))}catch(e){}}
+    loaded=true;$('store').textContent=msg||'記録はこのiPhoneの中に保存されます。機種変更に備えて、集計タブの「バックアップを保存」をときどき使ってください。';render();readerUI()},
+  persist(){try{localStorage.setItem(LS,JSON.stringify(M));return true}catch(e){toast('保存できませんでした（プライベートブラウズでは保存されません）');return false}},
+  async save(m){const i=M.findIndex(x=>x.id===m.id);i<0?M.push(m):M[i]=m;this.persist();render()},
+  async del(id){const m=M.find(x=>x.id===id);M=M.filter(x=>x.id!==id);this.persist();render();for(const p of [...((m&&m.photos)||[]),...((m&&m.favs)||[])])idbDo('readwrite',st=>st.delete(p)).catch(()=>{})},
+  async putPhoto(blob){const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await idbDo('readwrite',st=>st.put(blob,id));return id},
+  async photoUrl(ref){if(urlCache[ref])return urlCache[ref];const b=await idbDo('readonly',st=>st.get(ref));if(!b)return '';return urlCache[ref]=URL.createObjectURL(b)},
+  key(){try{return localStorage.getItem(LSK)||''}catch(e){return ''}},
+  canRead(){return !!this.key()},
+  readNote(){return this.key()?'':'自動の読み取りには、集計タブの「スクショ読み取りの設定」でAnthropicのAPIキーを登録してください。写真の保存と手入力はキーなしでできます。'},
+  async read(blobs,cur){
+    const content=[];for(const b of blobs)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(b)}});
+    content.push({type:'text',text:prompt(cur)});
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':this.key(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:6000,messages:[{role:'user',content}]})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(r.status===401?'APIキーが正しくありません':(j.error&&j.error.message)||('読み取りに失敗しました（'+r.status+'）'));
+    return parseJSON((j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join(''))}
+};
+
+/* ---------- lineup & formation ---------- */
+const HEAD=/^(先発|スタメン|控え|サブ|SUBS|監督|コーチ|出場停止|ベンチ外.*|ベンチ入り)$/i;
+function parseLine(l){
+  const m=l.match(/^(?:(GK|DF|MF|FW)\s*)?(\d{1,3})\s*(.+)$/);if(!m)return null;
+  let r=m[3];const g=(r.match(/⚽/g)||[]).length,yc=(r.match(/🟨/g)||[]).length,rc=/🟥/.test(r);
+  const off=(r.match(/(\d+(?:\+\d+)?)['’]?\s*▼/)||[])[1],on=(r.match(/(\d+(?:\+\d+)?)['’]?\s*▲/)||[])[1];
+  r=r.replace(/⚽|🟨|🟥|\d+(?:\+\d+)?['’]?\s*[▼▲]/g,'').replace(/\s+/g,' ').trim();
+  return {pos:m[1]||'',no:m[2],name:r,g,yc,rc,off,on}}
+function lineupHTML(t){
+  return '<ul class="lu">'+String(t||'').split(/\n/).map(s=>s.trim()).filter(Boolean).map(l=>{
+    if(HEAD.test(l))return `<li class="h">${esc(l)}</li>`;
+    const p=parseLine(l);
+    if(!p)return `<li class="txt">${l.startsWith('(')?'<span class="on">▲</span> ':''}${esc(l.replace(/^\(\s*|\s*\)$/g,''))}</li>`;
+    const ev=[p.g?'⚽'.repeat(p.g):'',p.yc?'<span class="yc" title="警告"></span>'.repeat(p.yc):'',p.rc?'<span class="rc" title="退場"></span>':'',
+      p.off?`<span class="off">▼${esc(p.off)}'</span>`:'',p.on?`<span class="on">▲${esc(p.on)}'</span>`:''].filter(Boolean).join(' ');
+    return `<li><span class="p">${esc(p.pos)}</span><span class="n num">${esc(p.no)}</span><span class="nm">${esc(p.name)}</span><span class="ev">${ev}</span></li>`}).join('')+'</ul>'}
+function nameMap(t){const o={};String(t||'').split(/\n/).forEach(l=>{const p=parseLine(l.trim());if(p&&!o[p.no])o[p.no]=p.name});return o}
+const rowsOf=s=>String(s||'').split('/').map(r=>r.trim().split(/[\s,、]+/).filter(x=>/^\d{1,3}$/.test(x))).filter(r=>r.length);
+function boardHTML(m){
+  const H=rowsOf(m.homeShape),A=rowsOf(m.awayShape);if(!H.length&&!A.length)return '';
+  const side=(rows,map,away)=>rows.map((r,i)=>{const y=rows.length>1?6+i*(38/(rows.length-1)):10;
+    return r.map((no,j)=>{const x=(j+1)/(r.length+1)*100;return `<div class="dot${away?' a':''}" style="left:${x}%;top:${away?100-y:y}%"><b class="num">${esc(no)}</b><i>${esc(map[no]||'')}</i></div>`}).join('')}).join('');
+  return `<div class="sec"><h4>フォーメーション</h4><p class="shapecap" style="margin:0 0 6px">${esc(m.home)} ${esc(m.homeForm||'')}</p><div class="board2" role="img" aria-label="${esc(m.home)} ${esc(m.homeForm||'')} 対 ${esc(m.away)} ${esc(m.awayForm||'')}">
+    <div class="ln" style="left:-2px;right:-2px;top:50%;height:0;border-width:2px 0 0"></div>
+    <div class="ln" style="left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%"></div>
+    <div class="ln" style="left:22%;right:22%;top:-2px;height:15%"></div><div class="ln" style="left:22%;right:22%;bottom:-2px;height:15%"></div>
+    ${side(H,nameMap(m.homeLineup),false)}${side(A,nameMap(m.awayLineup),true)}</div><p class="shapecap">${esc(m.away)} ${esc(m.awayForm||'')}${m.shapeNote?`（${esc(m.shapeNote)}）`:''}</p></div>`}
+const goalsHTML=t=>{const a=String(t||'').split(/\n/).map(s=>s.trim()).filter(Boolean);return a.length?'<ul class="goals">'+a.map(g=>`<li>${esc(g)}</li>`).join('')+'</ul>':'<p class="note" style="padding:0">—</p>'};
+
+/* ---------- render ---------- */
+function board(){
+  const a=offOnly?M.filter(m=>m.official):M,t=tally(a);
+  $('board').innerHTML=`
+   <div class="cell"><b class="num">${t.n}</b><span>試合</span></div>
+   <div class="cell w"><b class="num">${t.W}</b><span>勝ち</span></div>
+   <div class="cell d"><b class="num">${t.D}</b><span>引き分け</span></div>
+   <div class="cell l"><b class="num">${t.L}</b><span>負け</span></div>
+   <div class="rate"><i style="width:${pct(t.W,t.n)}%;background:#7ee2a5"></i><i style="width:${pct(t.D,t.n)}%;background:#e7e9e4"></i><i style="width:${pct(t.L,t.n)}%;background:#ff8f88"></i></div>
+   <div class="ratelab"><span>勝率 <b class="num" style="font-size:18px">${pct(t.W,t.n)}%</b></span><span>負けなし率 ${pct(t.W+t.D,t.n)}%</span><span>敗戦率 ${pct(t.L,t.n)}%</span></div>`;
+  const ds=M.map(m=>m.date).filter(Boolean).sort();
+  $('since').textContent=ds.length?`${ds[0].slice(0,4)}年から ${new Set(M.map(m=>m.venue)).size} のスタジアムで観戦`:'スタジアムで観た試合の記録';
+}
+function opts(){
+  const keepV=[$('fYear').value,$('fComp').value];
+  const ys=[...new Set(M.map(m=>(m.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
+  const cs=[...new Set(M.map(m=>m.comp).filter(Boolean))].sort();
+  $('fYear').innerHTML='<option value="">年：すべて</option>'+ys.map(y=>`<option>${esc(y)}</option>`).join('');
+  $('fComp').innerHTML='<option value="">大会：すべて</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('');
+  $('fYear').value=ys.includes(keepV[0])?keepV[0]:'';$('fComp').value=cs.includes(keepV[1])?keepV[1]:'';
+  const dl=(id,arr)=>$(id).innerHTML=[...new Set(arr.filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('');
+  dl('teamList',M.flatMap(m=>[m.home,m.away]));dl('venueList',M.map(m=>m.venue));dl('compList',cs);
+}
+function list(){
+  const q=$('q').value.trim().toLowerCase(),y=$('fYear').value,c=$('fComp').value,r=$('fRes').value;
+  const a=sorted().filter(m=>(!offOnly||m.official)&&(!y||(m.date||'').startsWith(y))&&(!c||m.comp===c)&&(!r||m.result===r)&&
+    (!q||[m.home,m.away,m.venue,m.comp,m.round,m.memo,m.homeScorers,m.awayScorers,m.homeLineup,m.awayLineup].join(' ').toLowerCase().includes(q)));
+  $('count').textContent=loaded?`${a.length} 試合を表示${offOnly?'（公式戦のみ）':''}`:'';
+  if(!loaded)return;
+  if(!a.length){$('list').innerHTML=`<div class="empty">${M.length?'条件に合う試合がありません':'まだ記録がありません。「＋ 試合を記録」から最初の1試合を追加しましょう。'}</div>`;return}
+  $('list').innerHTML=a.map(m=>{
+    const [Y,Mo,D]=(m.date||'----').split('-');
+    const pk=has(m.hpk)&&has(m.apk);
+    const resl=RL[m.result]||'';
+    const bd=[(m.homeLineup||m.awayLineup)&&'メンバー',(m.homeShape||m.awayShape)&&'フォーメーション',(m.favs||[]).length&&`写真 ${m.favs.length}`,(m.photos||[]).length&&`スクショ ${m.photos.length}`].filter(Boolean);
+    const isOpen=open.has(m.id);
+    return `<article class="tk ${esc(m.result)}${isOpen?' open':''}" data-id="${esc(m.id)}">
+     ${m.cover?`<button type="button" class="cv" data-ph="${esc(m.cover)}" aria-label="表紙の写真を大きく表示"><img alt="${esc(m.home)}対${esc(m.away)}の写真" data-src="${esc(m.cover)}"></button>`:''}
+     <div class="stub"><span class="y num">${esc(Y)}</span><span class="md num">${esc(+Mo||'')}.${esc(+D||'')}</span>${m.ko?`<span class="ko num">${esc(m.ko)} KO</span>`:''}<span class="no">No.${esc(m.no??'')}</span></div>
+     <div class="body" tabindex="0" aria-expanded="${isOpen}">
+      <span class="res ${esc(m.result)}">${resl}</span>
+      <div class="meta"><span class="chip${m.official?'':' fr'}">${esc(m.comp)}</span>${m.round?`<span>${esc(m.round)}</span>`:''}<span>${esc(m.venue)}</span></div>
+      <div class="match"><span class="t">${esc(m.home)}</span><span class="scw"><span class="sc num">${esc(m.hs)} - ${esc(m.as)}</span>${pk?`<span class="pk">PK ${esc(m.hpk)} - ${esc(m.apk)}</span>`:''}</span><span class="t">${esc(m.away)}</span></div>
+      ${m.memo?`<p class="memo">${esc(m.memo)}</p>`:''}
+      ${bd.length&&!isOpen?`<div class="badges">${bd.map(b=>`<span>${esc(b)}</span>`).join('')}</div>`:''}
+      ${isOpen?detail(m):''}
+     </div></article>`}).join('');
+  hydratePhotos();
+}
+function detail(m){
+  const lu=m.homeLineup||m.awayLineup,gl=m.homeScorers||m.awayScorers;
+  return `<div class="det">
+    ${gl?`<div class="cols"><div><h4>${esc(m.home)} の得点</h4>${goalsHTML(m.homeScorers)}</div><div><h4>${esc(m.away)} の得点</h4>${goalsHTML(m.awayScorers)}</div></div>`:''}
+    ${boardHTML(m)}
+    ${lu?`<div class="cols sec"><div><h4>${esc(m.home)} ${esc(m.homeForm||'')}</h4>${m.homeLineup?lineupHTML(m.homeLineup):'<p class="note">—</p>'}</div><div><h4>${esc(m.away)} ${esc(m.awayForm||'')}</h4>${m.awayLineup?lineupHTML(m.awayLineup):'<p class="note">—</p>'}</div></div>`:''}
+    ${(m.favs||[]).length?`<div class="sec"><h4>お気に入りの写真</h4><div class="ph fav">${m.favs.map(p=>`<button type="button" data-ph="${esc(p)}"><img alt="観戦写真" data-src="${esc(p)}"></button>`).join('')}</div></div>`:''}
+    ${(m.photos||[]).length?`<div class="sec"><h4>スクショ</h4><div class="ph">${m.photos.map(p=>`<button type="button" data-ph="${esc(p)}"><img alt="試合の写真" data-src="${esc(p)}"></button>`).join('')}</div></div>`:''}
+    ${!gl&&!lu?'<p class="note">得点者・メンバーは未入力です。「スクショで更新」から写真で追加できます。</p>':''}
+    <div class="acts"><button type="button" class="ghost" data-a="shot">スクショで更新</button><button type="button" class="ghost" data-a="edit">編集・写真を追加</button><button type="button" class="ghost danger" data-a="del">削除</button></div>
+  </div>`}
+async function hydratePhotos(){for(const im of document.querySelectorAll('img[data-src]:not([src])')){try{const u=await S.photoUrl(im.dataset.src);if(u)im.src=u}catch(e){}}}
+
+function group(key,lim){
+  const a=offOnly?M.filter(m=>m.official):M,g={};
+  a.forEach(m=>[].concat(key(m)).forEach(k=>{if(!k)return;(g[k]=g[k]||[]).push(m)}));
+  return Object.entries(g).map(([k,v])=>[k,tally(v)]).sort((x,y)=>y[1].n-x[1].n||x[0].localeCompare(y[0])).slice(0,lim);
+}
+function rows(arr){
+  const mx=Math.max(1,...arr.map(x=>x[1].n));
+  return arr.map(([k,t])=>`<div class="row"><span class="lab" title="${esc(k)}">${esc(k)}</span>
+   <span class="bars" style="width:${t.n/mx*100}%"><i style="flex:${t.W};background:var(--win)"></i><i style="flex:${t.D};background:var(--draw)"></i><i style="flex:${t.L};background:var(--lose)"></i></span>
+   <span class="n num">${t.n}試合 ${t.W}勝${t.D}分${t.L}敗</span></div>`).join('')||'<p class="note">データがありません</p>';
+}
+function stats(){
+  const key='<div class="key"><span><i style="background:var(--win)"></i>勝ち</span><span><i style="background:var(--draw)"></i>引き分け</span><span><i style="background:var(--lose)"></i>負け</span></div>';
+  const yrs=group(m=>(m.date||'').slice(0,4)).sort((a,b)=>b[0].localeCompare(a[0]));
+  const a=offOnly?M.filter(m=>m.official):M;
+  const goals=a.reduce((s,m)=>s+(+m.hs||0)+(+m.as||0),0);
+  const sc={};a.forEach(m=>[m.homeScorers,m.awayScorers].forEach(t=>String(t||'').split(/\n/).forEach(l=>{const n=l.replace(/[（(].*$/,'').trim();if(n)sc[n]=(sc[n]||0)+1})));
+  const top=Object.entries(sc).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])).slice(0,8);
+  const local=S===LOCAL;
+  $('stats').innerHTML=`
+   <div class="panel"><h3>年別</h3>${key}${rows(yrs)}</div>
+   <div class="panel"><h3>スタジアム別</h3>${key}${rows(group(m=>m.venue,10))}</div>
+   <div class="panel"><h3>よく観たチーム</h3>${key}${rows(group(m=>[m.home,m.away],10))}</div>
+   <div class="panel"><h3>大会別</h3>${key}${rows(group(m=>m.comp,10))}</div>
+   <div class="panel"><h3>ゴール</h3><p style="margin:0"><b class="num" style="font-size:44px">${goals}</b> ゴールを目撃（1試合平均 <b class="num" style="font-size:20px">${a.length?(goals/a.length).toFixed(2):0}</b>）</p>
+     <p class="note">最多得点試合：${(()=>{const b=[...a].sort((x,y)=>(+y.hs + +y.as)-(+x.hs + +x.as))[0];return b?esc(`${b.home} ${b.hs}-${b.as} ${b.away}（${b.date}）`):'—'})()}</p>
+     ${top.length?`<h4 style="margin-top:8px">目の前でゴールを決めた選手</h4><ul class="goals">${top.map(([n,c])=>`<li>${esc(n)} <span class="num" style="color:var(--mute)">${c}点</span></li>`).join('')}</ul>`:''}</div>
+   ${local?`<div class="panel"><h3>スクショ読み取りの設定</h3>
+     <p class="note" style="padding-top:0">写真からの自動入力には、Anthropic（Claudeの開発元）のAPIキーが必要です。console.anthropic.com でキーを作って貼り付けてください。読み取り1回ごとに数円ほどの利用料がかかります。キーはこのiPhoneの中にだけ保存されます。</p>
+     <input class="key-in" id="kIn" type="password" autocomplete="off" placeholder="${LOCAL.key()?'登録済み（変更するときは新しいキーを貼り付け）':'sk-ant-…'}" aria-label="APIキー">
+     <div class="io" style="margin-top:8px"><button class="ghost" id="kSave">キーを保存</button>${LOCAL.key()?'<button class="ghost danger" id="kDel">キーを削除</button>':''}</div></div>
+   <div class="panel"><h3>バックアップ</h3><p class="note" style="padding-top:0">写真も含めて1つのファイルに保存します。「ファイル」アプリやメールに保存しておくと、機種変更のときに復元できます。</p>
+     <div class="io"><button class="ghost" id="bBak">バックアップを保存</button><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">バックアップから復元<input type="file" id="fBak" accept=".json,application/json" hidden></label></div></div>`:''}
+   <div class="panel"><h3>Excelとのやり取り</h3>
+     <p class="note" style="padding-top:0">タブ区切りでコピーしてExcelに貼り付けられます。Excelから同じ列順（No. / 日付 / スタジアム / ホーム / アウェイ / ホーム得点 / アウェイ得点 / 結果 W・D・L / 大会 / 公式戦 1・0 / メモ）で貼り付けて取り込むこともできます。</p>
+     <div class="io"><button class="ghost" id="bCopy">表をコピー</button><button class="ghost" id="bImp">貼り付けて取り込む</button><textarea id="tIo" aria-label="取り込むデータ" placeholder="ここにExcelの行を貼り付け"></textarea></div></div>`;
+}
+function render(){board();opts();list();if(view==='stat')stats()}
+
+/* ---------- form ---------- */
+function setRes(r){res=r;[...$('iRes').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r))}
+function autoRes(){const h=$('iHs').value,a=$('iAs').value;if(h===''||a==='')return;setRes(+h===+a?'D':+h>+a?'W':'L')}
+function readerUI(){const ok=S&&S.canRead();$('bRead').hidden=!ok;$('rStat').className='status';$('rStat').textContent=S?S.readNote():''}
+function thumbs(){
+  $('thumbs').innerHTML=pend.map((p,i)=>`<div><img src="${p.url}" alt="選んだ写真${i+1}"><button type="button" data-rm="${i}" aria-label="外す">×</button></div>`).join('')+
+    keep.map((p,i)=>`<div><img data-src="${esc(p)}" alt="保存済みの写真${i+1}"><button type="button" data-rk="${i}" aria-label="外す">×</button></div>`).join('');
+  hydratePhotos();
+}
+function favThumbs(){
+  $('favs').innerHTML=favs.map((f,i)=>`<div><img ${f.url?`src="${f.url}"`:`data-src="${esc(f.ref)}"`} alt="お気に入りの写真${i+1}">
+    <button type="button" class="star" data-fc="${i}" aria-pressed="${i===coverI}" aria-label="表紙にする">★</button><button type="button" data-fr="${i}" aria-label="外す">×</button>${i===coverI?'<span class="cvtag">表紙</span>':''}</div>`).join('');
+  hydratePhotos()}
+function openForm(m,focusShot){
+  editId=m?m.id:null;$('dT').textContent=m?'記録を編集':'試合を記録';
+  pend.forEach(p=>URL.revokeObjectURL(p.url));pend=[];keep=m&&m.photos?[...m.photos]:[];
+  for(const [k,id] of Object.entries(FID))$(id).value=m&&has(m[k])?m[k]:'';
+  if(!m)$('iDate').value=new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+  $('iOff').checked=m?!!m.official:true;setRes(m?m.result:'W');
+  $('more').open=!!(m&&(m.homeLineup||m.homeShape||m.homeScorers));
+  favs.forEach(f=>f.url&&URL.revokeObjectURL(f.url));favs=(m&&m.favs||[]).map(ref=>({ref}));coverI=m&&m.cover?favs.findIndex(f=>f.ref===m.cover):-1;
+  if(m&&m.cover&&coverI<0){favs.unshift({ref:m.cover});coverI=0}
+  thumbs();favThumbs();readerUI();
+  $('ov').classList.add('on');$('ov').scrollTop=0;
+  setTimeout(()=>(focusShot?$('iImg').closest('label'):$('iDate')).focus(),30);
+  if(focusShot)setTimeout(()=>$('iImg').click(),60);
+}
+const closeForm=()=>{$('ov').classList.remove('on');pend.forEach(p=>URL.revokeObjectURL(p.url));pend=[];favs.forEach(f=>f.url&&URL.revokeObjectURL(f.url));favs=[];$('bAdd').focus()};
+$('bAdd').onclick=()=>openForm();$('bCancel').onclick=closeForm;
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeForm()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('lb').classList.contains('on'))return closeLb();if($('ov').classList.contains('on'))closeForm()});
+$('iRes').onclick=e=>{const b=e.target.closest('button');if(b)setRes(b.dataset.r)};
+$('iHs').oninput=$('iAs').oninput=autoRes;
+$('iComp').onchange=()=>{if(/親善|プレシーズン|friendly/i.test($('iComp').value))$('iOff').checked=false};
+$('iImg').onchange=async e=>{
+  const fs=[...e.target.files];e.target.value='';
+  for(const f of fs){try{const b=await shrink(f);pend.push({blob:b,url:URL.createObjectURL(b)})}catch(err){toast(err.message)}}
+  thumbs();if(fs.length&&S.canRead())$('rStat').textContent=`${pend.length}枚選択中。「読み取って入力」を押してください。`;
+};
+$('iFav').onchange=async e=>{
+  const fs=[...e.target.files];e.target.value='';
+  for(const f of fs){try{const b=await shrink(f,2000);favs.push({blob:b,url:URL.createObjectURL(b)})}catch(err){toast(err.message)}}
+  if(coverI<0&&favs.length)coverI=0;favThumbs()};
+$('favs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.fc!==undefined)coverI=+b.dataset.fc;
+  if(b.dataset.fr!==undefined){const i=+b.dataset.fr,f=favs[i];if(f.url)URL.revokeObjectURL(f.url);favs.splice(i,1);
+    if(coverI===i)coverI=favs.length?0:-1;else if(coverI>i)coverI--}
+  favThumbs()};
+$('thumbs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.rm!==undefined){URL.revokeObjectURL(pend[+b.dataset.rm].url);pend.splice(+b.dataset.rm,1)}
+  if(b.dataset.rk!==undefined)keep.splice(+b.dataset.rk,1);thumbs()};
+function current(){const o={};for(const k of FIELDS){const v=$(FID[k]).value.trim();o[k]=v===''?null:v}return o}
+$('bRead').onclick=async()=>{
+  if(!pend.length){$('rStat').className='status err';$('rStat').textContent='先に「写真を選ぶ」から画像を選んでください。';return}
+  const b=$('bRead'),st=$('rStat');b.disabled=true;st.className='status';st.textContent=`${pend.length}枚の画像を読み取り中…（20〜60秒ほどかかります）`;
+  try{const r=await S.read(pend.map(p=>p.blob),current());let n=0;
+    for(const k of FIELDS){const v=r[k];if(v===null||v===undefined||v==='')continue;const el=$(FID[k]);
+      const s=k==='date'?String(v).replace(/\//g,'-'):String(v);if(el.value!==s){el.value=s;n++}}
+    autoRes();if(r.homeLineup||r.homeShape||r.homeScorers)$('more').open=true;
+    st.textContent=n?`${n}項目を入力しました。内容を確認して「保存」してください。`:'新しく入力できる情報は見つかりませんでした。';
+  }catch(err){st.className='status err';st.textContent=(err&&err.code==='not_granted')?'読み取りが許可されませんでした。':(err&&err.code==='rate_limited')?'混み合っています。少し待ってからもう一度お試しください。':'読み取れませんでした：'+((err&&err.message)||'不明なエラー')}
+  finally{b.disabled=false}
+};
+$('form').onsubmit=async e=>{
+  e.preventDefault();const sv=$('bSave');sv.disabled=true;
+  try{
+    const old=M.find(m=>m.id===editId);
+    let photos=[...keep];
+    if($('iKeep').checked&&pend.length){$('rStat').textContent='写真を保存中…';for(const p of pend)photos.push(await S.putPhoto(p.blob))}
+    const favRefs=[];for(const f of favs){if(f.ref)favRefs.push(f.ref);else{$('rStat').textContent='写真を保存中…';favRefs.push(await S.putPhoto(f.blob))}}
+    const num=v=>v===''?null:+v;
+    const m={...(old||{}),id:editId||'m'+Date.now().toString(36),no:old?old.no:Math.max(0,...M.map(x=>+x.no||0))+1,
+      date:$('iDate').value,ko:$('iKo').value,comp:$('iComp').value.trim(),round:$('iRound').value.trim(),venue:$('iVenue').value.trim(),
+      home:$('iHome').value.trim(),away:$('iAway').value.trim(),hs:+$('iHs').value,as:+$('iAs').value,hpk:num($('iHpk').value),apk:num($('iApk').value),
+      result:res,official:$('iOff').checked,memo:$('iMemo').value.trim(),
+      homeScorers:$('iHsc').value.trim(),awayScorers:$('iAsc').value.trim(),homeLineup:$('iHl').value.trim(),awayLineup:$('iAl').value.trim(),
+      homeForm:$('iHf').value.trim(),awayForm:$('iAf').value.trim(),homeShape:$('iHsh').value.trim(),awayShape:$('iAsh').value.trim(),shapeNote:$('iShn').value.trim(),photos,favs:favRefs,cover:coverI>=0?favRefs[coverI]||'':''};
+    await S.save(m);open.add(m.id);closeForm();toast(old?'更新しました':'記録しました');
+  }catch(err){toast('保存できませんでした：'+((err&&err.message)||'編集権限を確認してください'))}
+  finally{sv.disabled=false}
+};
+
+/* ---------- list events ---------- */
+$('list').addEventListener('click',async e=>{
+  const tk=e.target.closest('.tk');if(!tk)return;const id=tk.dataset.id,a=e.target.closest('[data-a]'),ph=e.target.closest('[data-ph]');
+  if(ph){const u=await S.photoUrl(ph.dataset.ph);if(u){$('lbImg').src=u;$('lb').classList.add('on');$('lbX').focus()}return}
+  if(a){const m=M.find(x=>x.id===id);
+    if(a.dataset.a==='edit')openForm(m);
+    if(a.dataset.a==='shot')openForm(m,true);
+    if(a.dataset.a==='del'){if(a.dataset.c){try{await S.del(id);toast('削除しました')}catch(err){toast('削除できませんでした')}}else{a.dataset.c=1;a.textContent='もう一度押すと削除';setTimeout(()=>{if(a.isConnected){delete a.dataset.c;a.textContent='削除'}},3000)}}
+    return}
+  if(e.target.closest('.det'))return;
+  if(e.target.closest('.body')){open.has(id)?open.delete(id):open.add(id);list()}
+});
+$('list').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('body')){e.preventDefault();e.target.click()}});
+['q','fYear','fComp','fRes'].forEach(i=>$(i).addEventListener('input',list));
+const closeLb=()=>{$('lb').classList.remove('on')};
+$('lbX').onclick=closeLb;$('lb').onclick=e=>{if(e.target.id==='lb')closeLb()};
+
+/* ---------- scope & tabs ---------- */
+function scope(o){offOnly=o;$('sAll').setAttribute('aria-pressed',!o);$('sOff').setAttribute('aria-pressed',o);render()}
+$('sAll').onclick=()=>scope(false);$('sOff').onclick=()=>scope(true);
+function tab(v){view=v;$('tList').setAttribute('aria-selected',v==='list');$('tStat').setAttribute('aria-selected',v==='stat');
+  $('vList').hidden=v!=='list';$('vStat').hidden=v!=='stat';if(v==='stat')stats();
+  const h='#'+(v==='stat'?'stats':'matches');if(location.hash!==h)try{history.replaceState(null,'',h)}catch(e){}}
+$('tList').onclick=()=>tab('list');$('tStat').onclick=()=>tab('stat');
+if(location.hash==='#stats')tab('stat');
+
+/* ---------- stats panel actions ---------- */
+$('stats').addEventListener('click',async e=>{
+  const id=e.target.id;
+  if(id==='kSave'){const v=$('kIn').value.trim();if(!v)return toast('キーを貼り付けてください');try{localStorage.setItem(LSK,v)}catch(err){}stats();readerUI();toast('キーを保存しました')}
+  if(id==='kDel'){try{localStorage.removeItem(LSK)}catch(err){}stats();readerUI();toast('キーを削除しました')}
+  if(id==='bBak'){
+    const name='観戦ノート-'+new Date(Date.now()+9*36e5).toISOString().slice(0,10)+'.json';
+    const photos={};for(const m of M)for(const p of [...(m.photos||[]),...(m.favs||[])]){try{const b=await idbDo('readonly',st=>st.get(p));if(b)photos[p]=await dataURL(b)}catch(err){}}
+    const file=new File([JSON.stringify({app:'kansen-note',saved:new Date().toISOString(),matches:M,photos})],name,{type:'application/json'});
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(err){if(err&&err.name==='AbortError')return}
+    const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('保存しました');
+  }
+  if(id==='bCopy'){
+    const h=['No.','日付','スタジアム','ホーム','アウェイ','ホーム得点','アウェイ得点','結果','大会','公式戦','メモ'];
+    const t=[h,...sorted().reverse().map(m=>[m.no,m.date,m.venue,m.home,m.away,m.hs,m.as,m.result,m.comp,m.official?1:0,m.memo])].map(r=>r.map(x=>String(x??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
+    try{await navigator.clipboard.writeText(t);toast('コピーしました')}catch(err){$('tIo').value=t;$('tIo').select();toast('下の欄から手動でコピーしてください')}
+  }
+  if(id==='bImp'){
+    const lines=$('tIo').value.split(/\r?\n/).map(l=>l.split('\t')).filter(r=>r.length>=8&&/\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(r[1]));
+    let n=0;const base=Math.max(0,...M.map(x=>+x.no||0));
+    for(const r of lines){const [y,mo,d]=r[1].split(/[-/]/);const rr=(r[7]||'').trim().toUpperCase()[0];
+      const m={id:'m'+Date.now().toString(36)+n,no:+r[0]||base+n+1,date:`${y}-${mo.padStart(2,'0')}-${d.slice(0,2).padStart(2,'0')}`,venue:(r[2]||'').trim(),home:(r[3]||'').trim(),away:(r[4]||'').trim(),
+        hs:+r[5]||0,as:+r[6]||0,result:rr&&'WDL'.includes(rr)?rr:(+r[5]===+r[6]?'D':+r[5]>+r[6]?'W':'L'),comp:(r[8]||'').trim(),official:(r[9]??'1').trim()!=='0',memo:(r[10]||'').trim()};
+      try{await S.save(m);n++}catch(err){break}}
+    toast(n?`${n} 試合を取り込みました`:'取り込める行がありませんでした');if(n)$('tIo').value='';
+  }
+});
+$('stats').addEventListener('change',async e=>{
+  if(e.target.id!=='fBak'||!e.target.files[0])return;
+  try{const d=JSON.parse(await e.target.files[0].text());const arr=Array.isArray(d)?d:d.matches;if(!Array.isArray(arr))throw 0;
+    for(const [k,v] of Object.entries(d.photos||{})){const b=await (await fetch(v)).blob();await idbDo('readwrite',st=>st.put(b,k))}
+    M=arr.filter(m=>m&&m.id&&m.date);LOCAL.persist();render();toast(M.length+' 試合を復元しました')}catch(err){toast('バックアップファイルを読み込めませんでした')}
+  e.target.value='';
+});
+
+/* ---------- start ---------- */
+if(MODE==='claude'&&window.claude&&claude.use){S=claudeStore();S.init()}else{S=LOCAL;LOCAL.init()}
+}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
