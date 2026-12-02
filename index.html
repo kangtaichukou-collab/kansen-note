@@ -643,7 +643,9 @@ function stats(){
      <input class="key-in" id="kIn" type="password" autocomplete="off" placeholder="${LOCAL.key()?'登録済み（変更するときは新しいキーを貼り付け）':'sk-ant-…'}" aria-label="APIキー">
      <div class="io" style="margin-top:8px"><button class="ghost" id="kSave">キーを保存</button>${LOCAL.key()?'<button class="ghost danger" id="kDel">キーを削除</button>':''}</div></div>
    <div class="panel"><h3>バックアップ</h3><p class="note" style="padding-top:0">写真も含めて1つのファイルに保存します。「ファイル」アプリやメールに保存しておくと、機種変更のときに復元できます。</p>
-     <div class="io"><button class="ghost" id="bBak">バックアップを保存</button><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">バックアップから復元<input type="file" id="fBak" accept=".json,application/json" hidden></label></div></div>`:''}
+     <div class="io"><button class="ghost" id="bBak">バックアップを保存</button><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">バックアップから復元<input type="file" id="fBak" accept=".json,application/json" hidden></label></div>
+     <p class="note">「消した試合だけ戻す」は、ファイルの中で今のアプリにない試合だけを追加します。今ある試合や写真はそのままです。</p>
+     <div class="io"><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">消した試合だけ戻す<input type="file" id="fAdd" accept=".json,application/json" hidden></label></div></div>`:''}
    <div class="panel"><h3>Excelとのやり取り</h3>
      <p class="note" style="padding-top:0">タブ区切りでコピーしてExcelに貼り付けられます。Excelから同じ列順（No. / 日付 / スタジアム / ホーム / アウェイ / ホーム得点 / アウェイ得点 / 結果 W・D・L / 大会 / 公式戦 1・0 / メモ）で貼り付けて取り込むこともできます。</p>
      <div class="io"><button class="ghost" id="bCopy">表をコピー</button><button class="ghost" id="bImp">貼り付けて取り込む</button><textarea id="tIo" aria-label="取り込むデータ" placeholder="ここにExcelの行を貼り付け"></textarea></div></div>`;
@@ -897,7 +899,16 @@ $('stats').addEventListener('click',async e=>{
   }
 });
 $('stats').addEventListener('change',async e=>{
-  if(e.target.id!=='fBak'||!e.target.files[0])return;
+  if((e.target.id!=='fBak'&&e.target.id!=='fAdd')||!e.target.files[0])return;
+  if(e.target.id==='fAdd'){
+    try{const d=JSON.parse(await e.target.files[0].text());const arr=Array.isArray(d)?d:d.matches;if(!Array.isArray(arr))throw 0;
+      const have=new Set(M.map(m=>m.id)),add=arr.filter(m=>m&&m.id&&m.date&&!have.has(m.id)).map(m=>{const x={...m};fixComp(x);
+        if(!d.photos){delete x.photos;delete x.favs;delete x.cover;delete x.coverCrop}return x});
+      for(const m of add)for(const k of [...(m.photos||[]),...(m.favs||[])].flatMap(p=>String(p).split('~'))){const v=d.photos&&d.photos[k];if(v){const b=await (await fetch(v)).blob();await idbDo('readwrite',st=>st.put(b,k))}}
+      M.push(...add);LOCAL.persist();render();
+      toast(add.length?`${add.length}試合を戻しました：`+add.slice(0,3).map(m=>`${m.home} vs ${m.away}`).join('、')+(add.length>3?' ほか':''):'戻す試合はありませんでした（全部そろっています）')}
+    catch(err){toast('ファイルを読み込めませんでした')}
+    e.target.value='';return}
   try{const d=JSON.parse(await e.target.files[0].text());const arr=Array.isArray(d)?d:d.matches;if(!Array.isArray(arr))throw 0;
     for(const [k,v] of Object.entries(d.photos||{})){const b=await (await fetch(v)).blob();await idbDo('readwrite',st=>st.put(b,k))}
     if(d.meta){META=normMeta(d.meta);LOCAL.saveMeta(META)}
