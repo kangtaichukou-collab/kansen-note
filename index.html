@@ -134,6 +134,11 @@ h4{margin:0 0 6px;font-size:13px;color:var(--mute)}
 .shot{background:var(--dbg);border-radius:12px;padding:14px;margin-bottom:16px}
 .shot h3{margin:0 0 4px;font-size:15px}
 .shot p{margin:0 0 10px;font-size:13px;color:var(--mute)}
+.drop{outline:2px dashed transparent;outline-offset:-2px;transition:outline-color .15s,background .15s}
+.drop.over{outline-color:var(--win);background:var(--wbg)}
+.tk.over{outline:3px dashed var(--win);outline-offset:2px}
+.paste{margin-top:8px;border:1px dashed var(--mute);border-radius:10px;padding:10px 12px;min-height:44px;font-size:13px;color:var(--mute);background:var(--card);-webkit-user-select:text;user-select:text;caret-color:transparent}
+.paste:focus{border-color:var(--win);color:var(--ink)}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .thumbs div{position:relative}
 .thumbs img{height:84px;border-radius:6px;display:block}
@@ -221,10 +226,11 @@ details.more .f{margin-top:10px}
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dT">
   <form class="dlg" id="form">
     <h2 id="dT">試合を記録</h2>
-    <div class="shot" id="shot">
+    <div class="shot drop" id="shot" data-k="shot">
       <h3>スクショから読み取る</h3>
-      <p>スタメン発表・試合結果・メンバー表・フォーメーション図の画像をまとめて選ぶと、スコアやメンバーを下の欄に入れます。保存前に確認してください。</p>
+      <p>スタメン発表・試合結果・メンバー表・フォーメーション図の画像をまとめて選ぶ（ドラッグ＆ドロップ・ペーストも可）と、スコアやメンバーを下の欄に入れます。保存前に確認してください。</p>
       <label class="ghost pick">写真を選ぶ<input type="file" id="iImg" accept="image/*" multiple hidden></label>
+      <div class="paste" contenteditable="true" data-k="shot" role="textbox" aria-label="スクショをペーストする場所">ここにドラッグ＆ドロップ、またはタップ（長押し）して「ペースト」</div>
       <div class="thumbs" id="thumbs"></div>
       <label class="chk" style="font-size:13px"><input type="checkbox" id="iKeep" checked>選んだスクショもこの試合に保存する</label>
       <div style="margin-top:10px"><button type="button" class="add" id="bRead" style="margin:0">読み取って入力</button></div>
@@ -250,11 +256,13 @@ details.more .f{margin-top:10px}
       </div>
       <label class="chk full"><input type="checkbox" id="iOff" checked>公式戦（親善試合・プレシーズンマッチはチェックを外す）</label>
       <label class="full">メモ<input id="iMemo" placeholder="逆転勝利、引退セレモニー など"></label>
-      <div class="full shot" style="margin:0">
+      <div class="full shot drop" id="favSec" data-k="fav" style="margin:0">
         <h3>お気に入りの写真</h3>
-        <p>スタジアムで撮った写真を何枚でも追加できます。★を押した写真が、記録一覧の表紙になります。</p>
+        <p>スタジアムで撮った写真を何枚でも追加できます（ドラッグ＆ドロップ・ペーストも可）。★を押した写真が、記録一覧の表紙になります。</p>
         <label class="ghost pick">写真を追加<input type="file" id="iFav" accept="image/*" multiple hidden></label>
+        <div class="paste" contenteditable="true" data-k="fav" role="textbox" aria-label="写真をペーストする場所">ここにドラッグ＆ドロップ、またはタップ（長押し）して「ペースト」</div>
         <div class="thumbs" id="favs"></div>
+        <div class="status" id="fStat" role="status"></div>
       </div>
       <details class="more" id="more"><summary>得点者・メンバー・フォーメーション</summary>
         <div class="f">
@@ -297,10 +305,33 @@ const pct=(x,n)=>n?Math.round(x/n*1000)/10:0;
 const has=v=>v!==null&&v!==undefined&&v!=='';
 
 /* ---------- images ---------- */
-function shrink(file,max=1600){return new Promise((ok,ng)=>{const u=URL.createObjectURL(file),im=new Image();
-  im.onload=()=>{const r=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);
-    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ng(new Error('画像を変換できませんでした')),'image/jpeg',.85)};
-  im.onerror=()=>{URL.revokeObjectURL(u);ng(new Error('画像を開けませんでした'))};im.src=u})}
+/* Photos are re-encoded on the device before saving: long side capped, WebP where the browser can write it
+   (JPEG otherwise), plus a light copy for cards and galleries. Refs are "full~thumb" (older refs are a single id). */
+const Q={full:.82,thumb:.74};
+async function decode(file){
+  if(window.createImageBitmap){try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){try{return await createImageBitmap(file)}catch(e2){}}}
+  return new Promise((ok,ng)=>{const u=URL.createObjectURL(file),im=new Image();im.decoding='async';
+    im.onload=()=>{ok(im);setTimeout(()=>URL.revokeObjectURL(u),0)};im.onerror=()=>{URL.revokeObjectURL(u);ng(new Error('画像を開けませんでした'))};im.src=u})}
+let webpOK=null;
+async function encode(c,q){
+  if(webpOK!==false){const b=await new Promise(r=>c.toBlob(r,'image/webp',q));if(b&&b.type==='image/webp'){webpOK=true;return b}webpOK=false}
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(!b)throw new Error('画像を変換できませんでした');return b}
+async function scaled(img,max,q){
+  const w=img.width||img.naturalWidth,h=img.height||img.naturalHeight,r=Math.min(1,max/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h*r));
+  const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);
+  const b=await encode(c,q);c.width=c.height=0;return b}
+/* full: kept for the full-screen view; thumb: shown on cards and in galleries */
+async function compress(file,max){
+  const img=await decode(file);
+  try{const full=await scaled(img,max,Q.full);const thumb=await scaled(img,1080,Q.thumb);
+    return {full:full.size<file.size||!/^image\/(jpeg|webp)$/.test(file.type)?full:file,thumb}}
+  finally{if(img.close)img.close()}}
+const shrink=async(file,max=1600)=>(await compress(file,max)).full;
+const mb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+async function pool(items,n,fn){const out=new Array(items.length);let i=0;
+  await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k],k)}}));return out}
+const refPart=(ref,small)=>{const [f,t]=String(ref).split('~');return small&&t?t:f};
 const b64=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.readAsDataURL(blob)});
 const dataURL=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(blob)});
 
@@ -349,8 +380,8 @@ function claudeStore(){
     },
     async save(m){if(col)return col.doc(m.id).set(m);return LOCAL.save(m)},
     async del(id){if(col)return col.doc(id).delete();return LOCAL.del(id)},
-    async putPhoto(blob){if(!assets)throw new Error('写真を保存する権限がありません');const r=await assets.upload(blob);return r.id},
-    photoUrl:async ref=>'/_blob/'+encodeURIComponent(ref),
+    async putPhoto(full,thumb){if(!assets)throw new Error('写真を保存する権限がありません');const [a,b]=await Promise.all([assets.upload(full),thumb?assets.upload(thumb):null]);return b?a.id+'~'+b.id:a.id},
+    photoUrl:async(ref,small)=>'/_blob/'+encodeURIComponent(refPart(ref,small)),
     canRead:()=>!!sample,
     readNote:()=>sample?'':'この表示では読み取りが使えません（Claudeにサインインして開いてください）。写真の保存と手入力はできます。',
     async read(blobs,cur){let imgOk=true;try{imgOk=!!(await sample.limits()).images}catch(e){}
@@ -377,14 +408,14 @@ const LOCAL={
     loaded=true;$('store').textContent=msg||'記録はこのiPhoneの中に保存されます。機種変更に備えて、集計タブの「バックアップを保存」をときどき使ってください。';render();readerUI()},
   persist(){try{localStorage.setItem(LS,JSON.stringify(M));return true}catch(e){toast('保存できませんでした（プライベートブラウズでは保存されません）');return false}},
   async save(m){const i=M.findIndex(x=>x.id===m.id);i<0?M.push(m):M[i]=m;this.persist();render()},
-  async del(id){const m=M.find(x=>x.id===id);M=M.filter(x=>x.id!==id);this.persist();render();for(const p of [...((m&&m.photos)||[]),...((m&&m.favs)||[])])idbDo('readwrite',st=>st.delete(p)).catch(()=>{})},
-  async putPhoto(blob){const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await idbDo('readwrite',st=>st.put(blob,id));return id},
-  async photoUrl(ref){if(urlCache[ref])return urlCache[ref];const b=await idbDo('readonly',st=>st.get(ref));if(!b)return '';return urlCache[ref]=URL.createObjectURL(b)},
+  async del(id){const m=M.find(x=>x.id===id);M=M.filter(x=>x.id!==id);this.persist();render();for(const p of [...((m&&m.photos)||[]),...((m&&m.favs)||[])])for(const k of String(p).split('~'))idbDo('readwrite',st=>st.delete(k)).catch(()=>{})},
+  async putPhoto(full,thumb){const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await idbDo('readwrite',st=>{st.put(full,id);if(thumb)st.put(thumb,id+'t')});return thumb?id+'~'+id+'t':id},
+  async photoUrl(ref,small){const k=refPart(ref,small);if(urlCache[k])return urlCache[k];const b=await idbDo('readonly',st=>st.get(k));if(!b)return small?this.photoUrl(ref,false):'';return urlCache[k]=URL.createObjectURL(b)},
   key(){try{return localStorage.getItem(LSK)||''}catch(e){return ''}},
   canRead(){return !!this.key()},
   readNote(){return this.key()?'':'自動の読み取りには、集計タブの「スクショ読み取りの設定」でAnthropicのAPIキーを登録してください。写真の保存と手入力はキーなしでできます。'},
   async read(blobs,cur){
-    const content=[];for(const b of blobs)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(b)}});
+    const content=[];for(const b of blobs)content.push({type:'image',source:{type:'base64',media_type:b.type||'image/jpeg',data:await b64(b)}});
     content.push({type:'text',text:prompt(cur)});
     const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':this.key(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
       body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:6000,messages:[{role:'user',content}]})});
@@ -459,7 +490,7 @@ function list(){
     const bd=[(m.homeLineup||m.awayLineup)&&'メンバー',(m.homeShape||m.awayShape)&&'フォーメーション',(m.favs||[]).length&&`写真 ${m.favs.length}`,(m.photos||[]).length&&`スクショ ${m.photos.length}`].filter(Boolean);
     const isOpen=open.has(m.id);
     return `<article class="tk ${esc(m.result)}${isOpen?' open':''}" data-id="${esc(m.id)}">
-     ${m.cover?`<button type="button" class="cv" data-ph="${esc(m.cover)}" aria-label="表紙の写真を大きく表示"><img alt="${esc(m.home)}対${esc(m.away)}の写真" data-src="${esc(m.cover)}"></button>`:''}
+     ${m.cover?`<button type="button" class="cv" data-ph="${esc(m.cover)}" aria-label="表紙の写真を大きく表示"><img alt="${esc(m.home)}対${esc(m.away)}の写真" loading="lazy" data-small="1" data-src="${esc(m.cover)}"></button>`:''}
      <div class="stub"><span class="y num">${esc(Y)}</span><span class="md num">${esc(+Mo||'')}.${esc(+D||'')}</span>${m.ko?`<span class="ko num">${esc(m.ko)} KO</span>`:''}<span class="no">No.${esc(m.no??'')}</span></div>
      <div class="body" tabindex="0" aria-expanded="${isOpen}">
       <span class="res ${esc(m.result)}">${resl}</span>
@@ -477,12 +508,12 @@ function detail(m){
     ${gl?`<div class="cols"><div><h4>${esc(m.home)} の得点</h4>${goalsHTML(m.homeScorers)}</div><div><h4>${esc(m.away)} の得点</h4>${goalsHTML(m.awayScorers)}</div></div>`:''}
     ${boardHTML(m)}
     ${lu?`<div class="cols sec"><div><h4>${esc(m.home)} ${esc(m.homeForm||'')}</h4>${m.homeLineup?lineupHTML(m.homeLineup):'<p class="note">—</p>'}</div><div><h4>${esc(m.away)} ${esc(m.awayForm||'')}</h4>${m.awayLineup?lineupHTML(m.awayLineup):'<p class="note">—</p>'}</div></div>`:''}
-    ${(m.favs||[]).length?`<div class="sec"><h4>お気に入りの写真</h4><div class="ph fav">${m.favs.map(p=>`<button type="button" data-ph="${esc(p)}"><img alt="観戦写真" data-src="${esc(p)}"></button>`).join('')}</div></div>`:''}
-    ${(m.photos||[]).length?`<div class="sec"><h4>スクショ</h4><div class="ph">${m.photos.map(p=>`<button type="button" data-ph="${esc(p)}"><img alt="試合の写真" data-src="${esc(p)}"></button>`).join('')}</div></div>`:''}
+    ${(m.favs||[]).length?`<div class="sec"><h4>お気に入りの写真</h4><div class="ph fav">${m.favs.map(p=>`<button type="button" data-ph="${esc(p)}"><img alt="観戦写真" loading="lazy" data-small="1" data-src="${esc(p)}"></button>`).join('')}</div></div>`:''}
+    ${(m.photos||[]).length?`<div class="sec"><h4>スクショ</h4><div class="ph">${m.photos.map(p=>`<button type="button" data-ph="${esc(p)}"><img alt="試合の写真" loading="lazy" data-small="1" data-src="${esc(p)}"></button>`).join('')}</div></div>`:''}
     ${!gl&&!lu?'<p class="note">得点者・メンバーは未入力です。「スクショで更新」から写真で追加できます。</p>':''}
     <div class="acts"><button type="button" class="ghost" data-a="shot">スクショで更新</button><button type="button" class="ghost" data-a="edit">編集・写真を追加</button><button type="button" class="ghost danger" data-a="del">削除</button></div>
   </div>`}
-async function hydratePhotos(){for(const im of document.querySelectorAll('img[data-src]:not([src])')){try{const u=await S.photoUrl(im.dataset.src);if(u)im.src=u}catch(e){}}}
+async function hydratePhotos(){await Promise.all([...document.querySelectorAll('img[data-src]:not([src])')].map(async im=>{try{const u=await S.photoUrl(im.dataset.src,!!im.dataset.small);if(u)im.src=u}catch(e){}}))}
 
 function group(key,lim){
   const a=offOnly?M.filter(m=>m.official):M,g={};
@@ -529,11 +560,11 @@ function autoRes(){const h=$('iHs').value,a=$('iAs').value;if(h===''||a==='')ret
 function readerUI(){const ok=S&&S.canRead();$('bRead').hidden=!ok;$('rStat').className='status';$('rStat').textContent=S?S.readNote():''}
 function thumbs(){
   $('thumbs').innerHTML=pend.map((p,i)=>`<div><img src="${p.url}" alt="選んだ写真${i+1}"><button type="button" data-rm="${i}" aria-label="外す">×</button></div>`).join('')+
-    keep.map((p,i)=>`<div><img data-src="${esc(p)}" alt="保存済みの写真${i+1}"><button type="button" data-rk="${i}" aria-label="外す">×</button></div>`).join('');
+    keep.map((p,i)=>`<div><img data-small="1" data-src="${esc(p)}" alt="保存済みの写真${i+1}"><button type="button" data-rk="${i}" aria-label="外す">×</button></div>`).join('');
   hydratePhotos();
 }
 function favThumbs(){
-  $('favs').innerHTML=favs.map((f,i)=>`<div><img ${f.url?`src="${f.url}"`:`data-src="${esc(f.ref)}"`} alt="お気に入りの写真${i+1}">
+  $('favs').innerHTML=favs.map((f,i)=>`<div><img ${f.url?`src="${f.url}"`:`data-small="1" data-src="${esc(f.ref)}"`} alt="お気に入りの写真${i+1}">
     <button type="button" class="star" data-fc="${i}" aria-pressed="${i===coverI}" aria-label="表紙にする">★</button><button type="button" data-fr="${i}" aria-label="外す">×</button>${i===coverI?'<span class="cvtag">表紙</span>':''}</div>`).join('');
   hydratePhotos()}
 function openForm(m,focusShot){
@@ -557,15 +588,44 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('lb').cl
 $('iRes').onclick=e=>{const b=e.target.closest('button');if(b)setRes(b.dataset.r)};
 $('iHs').oninput=$('iAs').oninput=autoRes;
 $('iComp').onchange=()=>{if(/親善|プレシーズン|friendly/i.test($('iComp').value))$('iOff').checked=false};
-$('iImg').onchange=async e=>{
-  const fs=[...e.target.files];e.target.value='';
-  for(const f of fs){try{const b=await shrink(f);pend.push({blob:b,url:URL.createObjectURL(b)})}catch(err){toast(err.message)}}
-  thumbs();if(fs.length&&S.canRead())$('rStat').textContent=`${pend.length}枚選択中。「読み取って入力」を押してください。`;
-};
-$('iFav').onchange=async e=>{
-  const fs=[...e.target.files];e.target.value='';
-  for(const f of fs){try{const b=await shrink(f,2000);favs.push({blob:b,url:URL.createObjectURL(b)})}catch(err){toast(err.message)}}
-  if(coverI<0&&favs.length)coverI=0;favThumbs()};
+const imgs=list=>[...(list||[])].filter(f=>f&&/^image\//.test(f.type||''));
+async function addFiles(kind,files){
+  const fs=imgs(files);if(!fs.length){toast('画像が見つかりませんでした');return}
+  const st=kind==='shot'?$('rStat'):$('fStat');let done=0;st.className='status';st.textContent=`写真を軽くしています… 0/${fs.length}`;
+  const before=fs.reduce((a,f)=>a+f.size,0);
+  const out=await pool(fs,3,async f=>{try{const v=await compress(f,kind==='shot'?2000:1920);st.textContent=`写真を軽くしています… ${++done}/${fs.length}`;return v}catch(err){toast(err.message);return null}});
+  const ok=out.filter(Boolean),after=ok.reduce((a,v)=>a+v.full.size,0);
+  for(const v of ok){const it={blob:v.full,thumb:v.thumb,url:URL.createObjectURL(v.thumb)};(kind==='shot'?pend:favs).push(it)}
+  if(kind==='shot')thumbs();else{if(coverI<0&&favs.length)coverI=0;favThumbs()}
+  st.textContent=ok.length?`${ok.length}枚追加（${mb(before)} → ${mb(after)}）`+(kind==='shot'&&S.canRead()?'。「読み取って入力」を押してください。':''):'';
+  if(ok.length)toast(`${ok.length}枚追加しました（${mb(before)} → ${mb(after)}）`)}
+let lastK='fav';
+$('iImg').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFiles('shot',fs)};
+/* drag & drop into the two photo areas */
+document.querySelectorAll('.drop').forEach(z=>{
+  z.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';z.classList.add('over')});
+  z.addEventListener('dragleave',e=>{if(!z.contains(e.relatedTarget))z.classList.remove('over')});
+  z.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();z.classList.remove('over');lastK=z.dataset.k;addFiles(z.dataset.k,e.dataTransfer.files)});
+  z.addEventListener('pointerdown',()=>lastK=z.dataset.k);z.addEventListener('focusin',()=>lastK=z.dataset.k)});
+window.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+window.addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();
+  if($('ov').classList.contains('on'))addFiles(lastK,e.dataTransfer.files)}});
+/* paste: the paste boxes, or anywhere in the open form (not while typing in a field) */
+function clipFiles(e){const cd=e.clipboardData;if(!cd)return [];let fs=imgs(cd.files);
+  if(!fs.length)fs=[...(cd.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);return imgs(fs)}
+document.querySelectorAll('.paste').forEach(p=>{
+  const txt=p.textContent;
+  p.addEventListener('paste',e=>{e.preventDefault();e.stopPropagation();const fs=clipFiles(e);lastK=p.dataset.k;
+    if(fs.length)addFiles(p.dataset.k,fs);else toast('クリップボードに画像がありません。写真アプリで「コピー」してから貼り付けてください')});
+  p.addEventListener('beforeinput',e=>{if(e.inputType!=='insertFromPaste')e.preventDefault()});
+  p.addEventListener('input',()=>{p.textContent=txt});
+  p.addEventListener('drop',e=>{e.preventDefault()});
+});
+document.addEventListener('paste',e=>{
+  if(!$('ov').classList.contains('on'))return;const t=e.target;
+  if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+  const fs=clipFiles(e);if(fs.length){e.preventDefault();addFiles(lastK,fs)}});
+$('iFav').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFiles('fav',fs)};
 $('favs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.fc!==undefined)coverI=+b.dataset.fc;
   if(b.dataset.fr!==undefined){const i=+b.dataset.fr,f=favs[i];if(f.url)URL.revokeObjectURL(f.url);favs.splice(i,1);
@@ -591,8 +651,10 @@ $('form').onsubmit=async e=>{
   try{
     const old=M.find(m=>m.id===editId);
     let photos=[...keep];
-    if($('iKeep').checked&&pend.length){$('rStat').textContent='写真を保存中…';for(const p of pend)photos.push(await S.putPhoto(p.blob))}
-    const favRefs=[];for(const f of favs){if(f.ref)favRefs.push(f.ref);else{$('rStat').textContent='写真を保存中…';favRefs.push(await S.putPhoto(f.blob))}}
+    const ups=[...($('iKeep').checked?pend:[]),...favs.filter(f=>!f.ref)];let up=0;
+    if(ups.length){sv.textContent=`保存中 0/${ups.length}`;await pool(ups,3,async f=>{f.ref=await S.putPhoto(f.blob,f.thumb);sv.textContent=`保存中 ${++up}/${ups.length}`})}
+    if($('iKeep').checked)for(const p of pend)photos.push(p.ref);
+    const favRefs=favs.map(f=>f.ref);
     const num=v=>v===''?null:+v;
     const m={...(old||{}),id:editId||'m'+Date.now().toString(36),no:old?old.no:Math.max(0,...M.map(x=>+x.no||0))+1,
       date:$('iDate').value,ko:$('iKo').value,comp:$('iComp').value.trim(),round:$('iRound').value.trim(),venue:$('iVenue').value.trim(),
@@ -602,7 +664,7 @@ $('form').onsubmit=async e=>{
       homeForm:$('iHf').value.trim(),awayForm:$('iAf').value.trim(),homeShape:$('iHsh').value.trim(),awayShape:$('iAsh').value.trim(),shapeNote:$('iShn').value.trim(),photos,favs:favRefs,cover:coverI>=0?favRefs[coverI]||'':''};
     await S.save(m);open.add(m.id);closeForm();toast(old?'更新しました':'記録しました');
   }catch(err){toast('保存できませんでした：'+((err&&err.message)||'編集権限を確認してください'))}
-  finally{sv.disabled=false}
+  finally{sv.disabled=false;sv.textContent='保存'}
 };
 
 /* ---------- list events ---------- */
@@ -617,6 +679,12 @@ $('list').addEventListener('click',async e=>{
   if(e.target.closest('.det'))return;
   if(e.target.closest('.body')){open.has(id)?open.delete(id):open.add(id);list()}
 });
+$('list').addEventListener('dragover',e=>{const tk=e.target.closest('.tk');if(!tk||!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();
+  document.querySelectorAll('.tk.over').forEach(x=>x!==tk&&x.classList.remove('over'));tk.classList.add('over')});
+$('list').addEventListener('dragleave',e=>{const tk=e.target.closest('.tk');if(tk&&!tk.contains(e.relatedTarget))tk.classList.remove('over')});
+$('list').addEventListener('drop',e=>{const tk=e.target.closest('.tk');if(!tk)return;e.preventDefault();e.stopPropagation();tk.classList.remove('over');
+  const fs=imgs(e.dataTransfer.files);if(!fs.length)return;const m=M.find(x=>x.id===tk.dataset.id);if(!m)return;
+  openForm(m);lastK='fav';addFiles('fav',fs);setTimeout(()=>$('favSec').scrollIntoView({block:'center'}),80)});
 $('list').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('body')){e.preventDefault();e.target.click()}});
 ['q','fYear','fComp','fRes'].forEach(i=>$(i).addEventListener('input',list));
 const closeLb=()=>{$('lb').classList.remove('on')};
@@ -638,7 +706,7 @@ $('stats').addEventListener('click',async e=>{
   if(id==='kDel'){try{localStorage.removeItem(LSK)}catch(err){}stats();readerUI();toast('キーを削除しました')}
   if(id==='bBak'){
     const name='観戦ノート-'+new Date(Date.now()+9*36e5).toISOString().slice(0,10)+'.json';
-    const photos={};for(const m of M)for(const p of [...(m.photos||[]),...(m.favs||[])]){try{const b=await idbDo('readonly',st=>st.get(p));if(b)photos[p]=await dataURL(b)}catch(err){}}
+    const photos={};for(const m of M)for(const p of [...(m.photos||[]),...(m.favs||[])])for(const k of String(p).split('~')){try{const b=await idbDo('readonly',st=>st.get(k));if(b)photos[k]=await dataURL(b)}catch(err){}}
     const file=new File([JSON.stringify({app:'kansen-note',saved:new Date().toISOString(),matches:M,photos})],name,{type:'application/json'});
     try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(err){if(err&&err.name==='AbortError')return}
     const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('保存しました');
